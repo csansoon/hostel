@@ -61,7 +61,7 @@ func TestMise(t *testing.T) {
 	}
 	// Mise files that the helper cannot read: the facts say why.
 	f.work("printf '[tools\\n' > .mise.toml")
-	if r := f.e.mustHostel("info"); !regexp.MustCompile(`(?m)^  repository: unknown \(read the mise files: .*mise ls: exit status 1: .+\)$`).MatchString(r.stdout) {
+	if r := f.e.mustHostel("info"); !regexp.MustCompile(`(?m)^  repository: unknown \(read the mise files: .*mise ls: exit status 1: Invalid TOML in config file\)$`).MatchString(r.stdout) {
 		t.Fatalf("facts with a broken mise file:\n%s", r.stdout)
 	}
 	f.work("rm .mise.toml")

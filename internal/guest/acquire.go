@@ -498,7 +498,7 @@ func printFacts(st *State, rc *config.Repo, w io.Writer) {
 	}
 	fmt.Fprintf(w, "  tools:      %s\n", strings.Join(tools, " · "))
 	if repo, err := repositoryTools(st, rc); err != nil {
-		fmt.Fprintf(w, "  repository: unknown (%v)\n", err)
+		fmt.Fprintf(w, "  repository: unknown (%s)\n", oneLine(err.Error(), 200))
 	} else if len(repo) > 0 {
 		fmt.Fprintf(w, "  repository: %s   (your mise files; jobs use these first)\n", strings.Join(repo, " · "))
 	}
@@ -578,6 +578,15 @@ func toolFact(name string, options, env []string) string {
 	}
 	if len(env) > 0 {
 		s += " (" + strings.Join(env, ", ") + ")"
+	}
+	return s
+}
+
+// oneLine returns the first line of s, at most max bytes long, for a facts line.
+func oneLine(s string, max int) string {
+	s, _, _ = strings.Cut(strings.TrimSpace(s), "\n")
+	if len(s) > max {
+		s = strings.ToValidUTF8(s[:max], "") + "…"
 	}
 	return s
 }
