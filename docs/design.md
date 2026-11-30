@@ -1591,7 +1591,8 @@ The command is resumable. Each step records its result in the local state.
    machine with their options and environment names (also the ones that the lease
    did not ask for), the screen tools that started for the lease with their
    options and facts (`ANDROID_SERIAL`, `SIMULATOR_UDID`), the tools that the
-   repository's mise files select now (they come first in jobs), the work
+   repository's mise files select now (they come first in jobs; `unknown` with
+   the reason when the helper cannot read them), the work
    directory, the tunnels with what is missing on the guest side, and the expiry:
 
    ```

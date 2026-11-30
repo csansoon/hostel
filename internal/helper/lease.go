@@ -283,6 +283,12 @@ func (h *helper) miseCurrent(args []string) ([]protocol.MiseTool, error) {
 	cmd.Env = env
 	data, err := cmd.Output()
 	if err != nil {
+		var ee *exec.ExitError
+		if errors.As(err, &ee) {
+			if lines := strings.Split(strings.TrimSpace(string(ee.Stderr)), "\n"); lines[len(lines)-1] != "" {
+				return nil, fmt.Errorf("mise ls: %w: %s", err, lines[len(lines)-1])
+			}
+		}
 		return nil, fmt.Errorf("mise ls: %w", err)
 	}
 	var list map[string][]struct {
