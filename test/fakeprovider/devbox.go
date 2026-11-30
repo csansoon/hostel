@@ -150,13 +150,9 @@ func devboxCreate(args []string) {
 	if image == "" {
 		image = "hostel-e2e-machine"
 	}
-	port, err := freePort()
-	if err != nil {
-		devboxFail(err.Error())
-	}
 	pub := strings.TrimSpace(string(ssh.MarshalAuthorizedKey(signer.PublicKey())))
 	if _, err := docker("run", "-d", "--name", *name, "--label", "hostel-e2e="+runID(), "--label", "hostel-fake=1",
-		"-p", fmt.Sprintf("127.0.0.1:%d:22", port), "-e", "HOSTEL_AUTHORIZED_KEY="+pub,
+		"-p", "127.0.0.1::22", "-e", "HOSTEL_AUTHORIZED_KEY="+pub,
 		"-e", "NAMESPACE_DEVBOX_TASKS_DIR=/var/run/devbox/tasks", image); err != nil {
 		devboxFail(err.Error())
 	}
