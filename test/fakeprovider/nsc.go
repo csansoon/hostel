@@ -320,16 +320,11 @@ func dockerShimMain(args []string) {
 		fmt.Fprintln(os.Stderr, "fake docker: no image")
 		os.Exit(1)
 	}
-	port, err := freePort()
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
 	image := os.Getenv("FAKE_IMAGE")
 	if image == "" {
 		image = "hostel-e2e-machine"
 	}
-	run = append(run, "-p", fmt.Sprintf("127.0.0.1:%d:2222", port), image)
+	run = append(run, "-p", "127.0.0.1::2222", image)
 	run = append(run, rest[1:]...)
 	cmd := exec.Command(os.Getenv("FAKE_DOCKER"), run...)
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr

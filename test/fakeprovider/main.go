@@ -237,12 +237,10 @@ func provision(req request) (any, error) {
 	if image == "" {
 		image = "hostel-e2e-machine"
 	}
-	port, err := freePort()
-	if err != nil {
-		return nil, err
-	}
+	// Docker picks the host port: a port that the provider picks and frees
+	// first can go to another process before the container starts.
 	if _, err := docker("run", "-d", "--name", req.Name, "--label", "hostel-e2e="+runID(), "--label", "hostel-fake=1",
-		"-p", fmt.Sprintf("127.0.0.1:%d:22", port), "-e", "HOSTEL_AUTHORIZED_KEY="+req.ServerKey, image); err != nil {
+		"-p", "127.0.0.1::22", "-e", "HOSTEL_AUTHORIZED_KEY="+req.ServerKey, image); err != nil {
 		return nil, err
 	}
 	if err := waitSSH(req.Name); err != nil {
@@ -251,19 +249,11 @@ func provision(req request) (any, error) {
 	return access(req.Name)
 }
 
-func freePort() (int, error) {
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		return 0, err
-	}
-	defer ln.Close()
-	return ln.Addr().(*net.TCPAddr).Port, nil
-}
-
 func hostPort(name string) (int, error) {
 	out, err := docker("port", name, "22/tcp")
 	if err != nil {
-		return 0, err
+		state, _ := docker("inspect", "-f", "status={{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}} error={{.State.Error}} started={{.State.StartedAt}} finished={{.State.FinishedAt}} ports={{json .NetworkSettings.Ports}}", name)
+		return 0, fmt.Errorf("%w (container %s)", err, state)
 	}
 	_, p, err := net.SplitHostPort(strings.Split(out, "\n")[0])
 	if err != nil {
