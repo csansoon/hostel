@@ -497,7 +497,9 @@ func printFacts(st *State, rc *config.Repo, w io.Writer) {
 		tools = []string{"-"}
 	}
 	fmt.Fprintf(w, "  tools:      %s\n", strings.Join(tools, " · "))
-	if repo := repositoryTools(st, rc); len(repo) > 0 {
+	if repo, err := repositoryTools(st, rc); err != nil {
+		fmt.Fprintf(w, "  repository: unknown (%s)\n", oneLine(err.Error(), 200))
+	} else if len(repo) > 0 {
 		fmt.Fprintf(w, "  repository: %s   (your mise files; jobs use these first)\n", strings.Join(repo, " · "))
 	}
 	var started []string
@@ -545,27 +547,27 @@ func printFacts(st *State, rc *config.Repo, w io.Writer) {
 }
 
 // repositoryTools returns the tools that the repository's mise files select in
-// the work directory, now. The facts come first: an error only omits the line.
-func repositoryTools(st *State, rc *config.Repo) []string {
+// the work directory, now. The facts come first: an error only changes the line.
+func repositoryTools(st *State, rc *config.Repo) ([]string, error) {
 	if !rc.MiseEnabled() {
-		return nil
+		return nil, nil
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), factsTimeout)
 	defer cancel()
 	conn, err := Dial(ctx, st, "cmd")
 	if err != nil {
-		return nil
+		return nil, fmt.Errorf("connect to the machine: %w", err)
 	}
 	defer conn.Close()
 	var tools []protocol.MiseTool
 	if err := conn.Helper(ctx, []string{"mise-current"}, nil, &tools); err != nil {
-		return nil
+		return nil, fmt.Errorf("read the mise files: %w", err)
 	}
 	var out []string
 	for _, t := range tools {
 		out = append(out, t.Name+" "+t.Version)
 	}
-	return out
+	return out, nil
 }
 
 // toolFact is "name options (environment names)".
@@ -576,6 +578,15 @@ func toolFact(name string, options, env []string) string {
 	}
 	if len(env) > 0 {
 		s += " (" + strings.Join(env, ", ") + ")"
+	}
+	return s
+}
+
+// oneLine returns the first line of s, at most max bytes long, for a facts line.
+func oneLine(s string, max int) string {
+	s, _, _ = strings.Cut(strings.TrimSpace(s), "\n")
+	if len(s) > max {
+		s = strings.ToValidUTF8(s[:max], "") + "…"
 	}
 	return s
 }

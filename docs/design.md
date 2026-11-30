@@ -888,7 +888,7 @@ success; else stdout has `{"error": "..."}`.
 | `secrets` | server | `{"files": {"<name>": "<base64>"}}` | `{}`. Writes `rooms/<room>/secrets/` again, before the `start` scripts (M14). |
 | `cleanup` | server | `{"lease_id", "started", "ports", "check"}` (from the database, so a repeated cleanup does not need `lease.json`; `started` are the started tools of the lease (screens and lease tools) with their options, stopped in reverse order; the server sets `check` at the time of the cleanup: the tools that the machine has installed) | `{"steps": [...]}` (section 17) |
 | `set-env` | guest | `{"env": {"K": "V"}}` | `{}`. Writes `lease.env`. |
-| `mise-current` | guest | — | `[{"name", "version"}]`: the tools that the mise files in the work directory select now (for the lease facts). |
+| `mise-current` | guest | — | `[{"name", "version"}]`: the tools that the mise files in the work directory select now (for the lease facts). An error has only mise's error line (`mise ERROR` or the `×` heading), never the lines that quote the mise files. |
 | `sync-plan` | guest | manifest (section 12) | plan (section 12) |
 | `sync-apply <plan-id>` | guest | a `tar` stream (not JSON) | `{"written", "deleted"}` |
 | `diff` | guest | — | unified diff text (not JSON) |
@@ -1591,7 +1591,8 @@ The command is resumable. Each step records its result in the local state.
    machine with their options and environment names (also the ones that the lease
    did not ask for), the screen tools that started for the lease with their
    options and facts (`ANDROID_SERIAL`, `SIMULATOR_UDID`), the tools that the
-   repository's mise files select now (they come first in jobs), the work
+   repository's mise files select now (they come first in jobs; `unknown` with
+   the reason when the helper cannot read them), the work
    directory, the tunnels with what is missing on the guest side, and the expiry:
 
    ```

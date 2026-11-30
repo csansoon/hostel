@@ -283,6 +283,12 @@ func (h *helper) miseCurrent(args []string) ([]protocol.MiseTool, error) {
 	cmd.Env = env
 	data, err := cmd.Output()
 	if err != nil {
+		var ee *exec.ExitError
+		if errors.As(err, &ee) {
+			if reason := miseReason(ee.Stderr); reason != "" {
+				return nil, fmt.Errorf("mise ls: %w: %s", err, reason)
+			}
+		}
 		return nil, fmt.Errorf("mise ls: %w", err)
 	}
 	var list map[string][]struct {
@@ -313,6 +319,23 @@ func (h *helper) miseCurrent(args []string) ([]protocol.MiseTool, error) {
 	}
 	slices.SortFunc(out, func(a, b protocol.MiseTool) int { return strings.Compare(a.Name, b.Name) })
 	return out, nil
+}
+
+// miseReason returns the line of mise's stderr that names the error. Only
+// these lines: the others quote the mise files, which can have [env] values.
+func miseReason(stderr []byte) string {
+	lines := strings.Split(string(stderr), "\n")
+	for _, l := range lines {
+		if r, ok := strings.CutPrefix(strings.TrimSpace(l), "mise ERROR "); ok {
+			return strings.TrimSpace(r)
+		}
+	}
+	for _, l := range lines {
+		if r, ok := strings.CutPrefix(strings.TrimSpace(l), "× "); ok {
+			return strings.TrimSpace(r)
+		}
+	}
+	return ""
 }
 
 // execCommand runs a guest command (from the gateway) with the lease

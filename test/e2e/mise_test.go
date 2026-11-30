@@ -14,7 +14,8 @@ import (
 // TestMise is scenario 28: a machine without mise gets the Hostel mise binary;
 // machine-level mise tools are installed at machine provisioning, tool scripts
 // can use them, and the inventory has their versions; a repository mise.toml with an [env] value and a tool makes
-// both available in "hostel run"; a second lease does not download the tool
+// both available in "hostel run", and the facts give the reason when the mise
+// files cannot be read; a second lease does not download the tool
 // again. HOSTEL_E2E_OFFLINE=1 skips the downloads.
 func TestMise(t *testing.T) {
 	t.Parallel()
@@ -58,6 +59,12 @@ func TestMise(t *testing.T) {
 	if r := f.e.mustHostel("run", "--", "echo $MISE_IDIOMATIC_VERSION_FILE_ENABLE_TOOLS"); r.stdout != "node,python\n" {
 		t.Fatalf("idiomatic tools in run: %q", r.stdout)
 	}
+	// Mise files that the helper cannot read: the facts say why.
+	f.work("printf '[tools\\n' > .mise.toml")
+	if r := f.e.mustHostel("info"); !regexp.MustCompile(`(?m)^  repository: unknown \(read the mise files: .*mise ls: exit status 1: Invalid TOML in config file\)$`).MatchString(r.stdout) {
+		t.Fatalf("facts with a broken mise file:\n%s", r.stdout)
+	}
+	f.work("rm .mise.toml")
 	if offline {
 		return
 	}
