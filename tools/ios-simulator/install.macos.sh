@@ -8,8 +8,10 @@ set -eu
 
 xcodebuild -version
 
+# A runtime for one device model has the model after the version in its
+# identifier (iOS-27-2-iPhone19-4), and other device types do not work with it.
 runtime_line() {
-	xcrun simctl list runtimes | grep '^iOS ' | grep -v unavailable |
+	xcrun simctl list runtimes | grep '^iOS .*\.SimRuntime\.iOS-[0-9-]*$' |
 		if [ -n "${HOSTEL_IOS_RUNTIME:-}" ]; then grep "^iOS $HOSTEL_IOS_RUNTIME " | tail -n 1; else tail -n 1; fi
 }
 
