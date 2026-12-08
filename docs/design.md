@@ -1071,7 +1071,7 @@ guide shows only the guides of the tools that the server has.
   (from `install`) and the lease's simulators `hostel-<room>-<option>`. `start`
   writes `SIMULATOR_UDID` (the first option) and `SIMULATOR_UDIDS` (all,
   comma-separated). The machine `env` value `HOSTEL_IOS_RUNTIME` (for example
-  `26.5`) selects the runtime; the default is the newest iOS runtime.
+  `26.5`) selects the runtime; the default is the newest iOS runtime that is not for one device model.
 - **`macos-desktop`** (screen; macOS; `whole_machine = true`): section 9, "The
   Mac desktop".
 - **`apple-signing`** (lease tool; `needs = ["xcode"]`; macOS; M14). Secrets
