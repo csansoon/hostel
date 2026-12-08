@@ -3,7 +3,8 @@
 # the tool. start clones them. A golden simulator has the
 # runtime version in its name, so a new runtime gets new golden simulators; old
 # ones are deleted. HOSTEL_IOS_RUNTIME (machine env) selects a runtime version
-# such as "26.5"; the default is the newest iOS runtime.
+# such as "26.5"; the default is the newest iOS runtime. Runtimes for one device
+# model are skipped.
 set -eu
 
 xcodebuild -version
