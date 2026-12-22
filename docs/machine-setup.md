@@ -2,7 +2,7 @@
 
 This guide adds a computer to Hostel as a machine: a Mac, a Windows computer,
 or a Linux computer. An administrator of that computer does these steps once.
-For a Mac, start with the step-by-step guide [mac-setup.md](mac-setup.md).
+For a Mac, start with the step-by-step guide [mac-setup.html](mac-setup.html).
 For on-demand machines from a provider (Namespace), see section 7. For an
 existing Azure virtual machine that runs only when leases need it, see section 9.
 
@@ -65,13 +65,14 @@ few minutes, and `hostel tools` lists it for its tools.
 
 ## 3. Mac
 
-**Follow [Set up a new Mac for Hostel](mac-setup.md).** It has all steps for a
-person, in order, from the first start of the Mac to the first lease. This section
-has only what that guide does not explain.
+**Follow [Set up a Mac for Hostel](mac-setup.html).** Download the file and open
+it in a browser: GitHub shows only its source. It has all steps for a person, in
+order, from the first start of the Mac to the first lease. This section has only
+what that guide does not explain.
 
 ### 3.1 to 3.5 Setup
 
-| Subject | In [mac-setup.md](mac-setup.md) |
+| Subject | In [mac-setup.html](mac-setup.html) |
 |---|---|
 | 3.1 Join, developer tools | Part 6 |
 | 3.2 Remote Login | Part 8 |
@@ -167,7 +168,7 @@ the tool can read them.
 
    Then delete the local files, or keep them only in a password manager.
 4. **Each Mac** (once for each Mac). Register its Provisioning UDID in the Apple
-   team ([mac-setup.md](mac-setup.md), part 5). Hostel never registers a Mac. The
+   team ([mac-setup.html](mac-setup.html), part 5). Hostel never registers a Mac. The
    UDID of a Mac stays the same when macOS is installed again, but each new virtual
    machine gets a new one: give `apple-signing` only to machines with a fixed UDID
    (for example static Macs). Then add the tool to the machine's tools: `hostel
