@@ -256,15 +256,17 @@ If a command prints `run "hostel update"`, tell the user. Do not update
   leases for a tool. Agents use this.
 - People run `hostel` alone for the Hostel app (Front desk, Lobby, Rooms).
 
-## Instructions for the agent's file
+## Remember Hostel for later sessions
 
-Put this paragraph into the repository's `AGENTS.md` or `CLAUDE.md`:
+When the user tells you to use Hostel from now on, run `hostel agent-guide`, then
+save what you need in your own persistent memory or instructions, so that you do
+not read the whole guide in each session. For example:
 
 ```markdown
 ## Remote machines (Hostel)
 
 For builds, tests, or UI QA on another machine (Android, iOS, macOS, Windows,
-Linux), use Hostel. First run `hostel agent-guide` and follow it. Ask only for
+Linux), use Hostel. `hostel agent-guide` has the details. Ask only for
 the tools that you need, for example `hostel acquire android-sdk jdk --task
 "<what you do>"`; ask for a screen tool (`android-emulator`, `ios-simulator`)
 only when you must see the app. If acquire exits with 75, run the same command
