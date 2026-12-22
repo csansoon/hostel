@@ -41,6 +41,7 @@ code{font:500 .88em/1.4 var(--mono);background:var(--card);padding:.12em .36em;b
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 60%,transparent);outline-offset:3px;border-radius:8px}
 [hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
 /* Shell */
 .shell{display:grid;grid-template-columns:280px minmax(0,1fr);min-height:100vh}
@@ -299,7 +300,7 @@ details .a{padding:0 2px 18px;display:grid;gap:12px}
     <h3>Tell the guide about your Mac</h3>
     <p>The commands and pictures use your answers. Parts that you do not need are marked.</p>
     <div class="form">
-      <div class="row"><label for="f-name">Name of the Mac<small>Letters, digits and dashes. You use the same name in Hostel.</small></label><input type="text" id="f-name" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40"></div>
+      <div class="row"><label for="f-name">Name of the Mac<small>Start with a letter. Then use letters, digits and dashes. Hostel uses the same name.</small></label><input type="text" id="f-name" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40"></div>
       <div class="row"><label for="f-admin">Your administrator account<small>You make it in part 1. It cannot be “hostel”.</small></label><input type="text" id="f-admin" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30"></div>
       <div class="tools" role="group" aria-labelledby="tl">
         <div class="lab" id="tl">What will this Mac do?</div>
@@ -457,6 +458,8 @@ Windows (PowerShell as an administrator):
     <li class="step"><div class="body"><h4>Let the hostel account use the developer tools</h4>
 <div class="term" data-as="admin"><pre>sudo DevToolsSecurity -enable
 sudo dseditgroup -o edit -a hostel -t user _developer</pre></div></div></li>
+    <li class="step" data-if="ios"><div class="body"><h4>Make sure that hostel can use the iOS runtime</h4><p>The list must show at least one iOS runtime.</p>
+<div class="term" data-as="admin"><pre>sudo -u hostel xcrun simctl list runtimes</pre></div></div></li>
   </ol>
   <div class="check"><h3>Check</h3><p>The log says <b>connected to the gateway</b>.</p>
 <div class="term" data-as="admin"><pre>tail -5 /var/log/hostel-machine-connect.log</pre><pre class="out">… <em>connected to the gateway</em> at wss://…
@@ -497,12 +500,17 @@ defaults -currentHost read com.apple.screensaver idleTime</pre></div><p>Then qui
   </ol>
   <div class="where c-own" data-w="own|Now go to your own computer|Connected to Hostel as an admin"></div>
   <ol class="steps">
-    <li class="step"><div class="body"><h4>Wait for the tools</h4><p>The server finds the Mac within a few minutes. The installation can take 15 minutes or more.</p>
-<div class="term" data-as="own"><pre>hostel status <b data-name></b></pre></div>
+    <li class="step"><div class="body"><h4>Wait for the tools</h4><p>The server finds the Mac within a few minutes. The installation can take 30 minutes or more.</p>
+<div class="term" data-as="own"><pre>hostel status home/<b data-name></b></pre></div>
+      <p>If the join printed another name after “Done”, use that name.</p>
       <div class="flow" role="img" aria-label="The state goes from offline to provisioning to free"><span style="--d:#8e8e93">offline</span><svg><use href="#i-next"/></svg><span style="--d:#f5a623">provisioning</span><svg><use href="#i-next"/></svg><span style="--d:#34c759">free</span></div>
       <p>If a lease was waiting, you see <b>in use</b> and not <b>free</b>.</p></div></li>
-    <li class="step"><div class="body"><h4>Make a test lease</h4><p>Run this in a small Git repository. <code>hostel info</code> must show your new Mac. If it shows another one, release the lease and try again later.</p>
+    <li class="step"><div class="body"><h4>Get a test lease</h4><p>Run this in a small Git repository. If it says “not finished”, run it again until the lease is ready.</p>
 <div class="term" data-as="own"><pre id="testcmd"></pre></div></div></li>
+    <li class="step"><div class="body"><h4>Look at the Mac</h4><p><code>hostel info</code> must show your new Mac. If it shows another one, release the lease and try again later.</p>
+<div class="term" data-as="own"><pre id="lookcmd"></pre></div></div></li>
+    <li class="step"><div class="body"><h4>Release the lease</h4>
+<div class="term" data-as="own"><pre>hostel release</pre></div></div></li>
   </ol>
   <div class="check"><h3>Check</h3><p data-if="shot"><code>check.png</code> shows the screen that you asked for, not a wallpaper or a login window.</p><p data-if="noshot"><code>hostel info</code> shows your new Mac with its tools.</p><p><b>The Mac is ready.</b> Your agents can use it now.</p></div>
   <div class="help" data-help="offline broken incompatible wallpaper noshot signed"></div>
@@ -514,19 +522,19 @@ defaults -currentHost read com.apple.screensaver idleTime</pre></div><p>Then qui
   <ol class="steps">
     <li class="step"><div class="body"><h4>Stop new leases</h4><p>Then wait until the Mac has no lease.</p>
 <div class="term" data-as="own"><pre>hostel config machines drain <b data-name></b>
-hostel status <b data-name></b></pre></div></div></li>
+hostel status home/<b data-name></b></pre></div></div></li>
   </ol>
   <div class="where c-admin" data-w="new|On the Mac|Logged in as {admin}"></div>
   <ol class="steps">
     <li class="step"><div class="body"><h4>Install the update</h4><p>For a new Xcode, do “Prepare Xcode” in <a href="#xcode">part 3</a> again.</p></div></li>
-    <li class="step"><div class="body"><h4>Restart the Mac</h4><p>The desktop of hostel comes back. Do the check of <a href="#desktop">part 7</a> again, because an update can change these settings.</p></div></li>
+    <li class="step"><div class="body"><h4>Restart the Mac</h4><p data-if="screen">The desktop of hostel comes back. Do the check of <a href="#desktop">part 7</a> again, because an update can change these settings.</p></div></li>
   </ol>
   <div class="where c-own" data-w="own|On your own computer|Connected to Hostel as an admin"></div>
   <ol class="steps">
     <li class="step"><div class="body"><h4>Allow leases again</h4>
 <div class="term" data-as="own"><pre>hostel config machines undrain <b data-name></b></pre></div></div></li>
   </ol>
-  <div class="note warn block"><b>Between updates, leave the Mac alone</b>Do not close the lid, log out of hostel, or leave the Mac in another account.</div>
+  <div class="note warn block"><b>Between updates, leave the Mac alone</b>Do not close the lid.<span data-if="screen"> Do not log out of hostel, or leave the Mac in another account.</span></div>
 </section>
 
 <section class="part" id="problems" data-title="Problems">
@@ -551,7 +559,8 @@ hostel status <b data-name></b></pre></div></div></li>
 </main>
 </div>
 
-<div class="bar" id="bar"><button class="prev" id="prev">Back</button><div class="mid" id="mid" aria-live="polite"></div><button class="next" id="next">Continue</button></div>
+<div class="sr" id="say" role="status"></div>
+<div class="bar" id="bar"><button class="prev" id="prev">Back</button><div class="mid" id="mid"></div><button class="next" id="next">Continue</button></div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-check" viewBox="0 0 20 20"><path d="M4.5 10.5l4 4 7.500-9" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -597,7 +606,7 @@ const recBody=(row,plus)=>`<p class="cap">Allow the applications below to record
 const usersBody=(i,p)=>grp(`${av()}<span class="grow">${admin}<small>Admin</small></span>${inf()}`,`${av(1)}<span class="grow">Hostel<small>Standard</small></span>${inf(i)}`)+grp(`<span>Automatically log in as</span>${pop(p?'Hostel':'Off',p)}`);
 const never=pop('Never','hit');
 const V={
- hero:['A MacBook that shows the hostel desktop with a running lease',()=>macbook(`<div class="aw">${lights}<div><b>%</b> hostel status ${mac}</div><div>home/${mac} · macos, arm64</div><div>state&nbsp; <b>free</b></div></div>${dock}`)],
+ hero:['A MacBook that shows the hostel desktop with a running lease',()=>macbook(`<div class="aw">${lights}<div><b>%</b> hostel status home/${mac}</div><div>macos, arm64</div><div>state&nbsp; <b>free</b></div></div>${dock}`)],
  'sa-apple':['Setup Assistant: select Set Up Later on the Apple Account screen',()=>assist('i-bust','b','Sign In to Your Apple Account','An Apple Account is used to set up the App Store, iCloud, and other Apple services.','<div class="fld" style="max-width:270px;margin:auto;text-align:left;color:var(--wmut)">Email or Phone Number</div>','<span class="pb hit cur">Set Up Later</span>','<span class="pb">Continue</span>')],
  'sa-account':['Setup Assistant: the form to create the administrator account',()=>assist('i-bust','b','Create a Mac Account','The password will be used to unlock this Mac.',`<div class="fs"><span>Full name</span><span class="fld">${admin}</span><span>Account name</span><span class="fld hit">${admin}</span><span>Password</span><span class="fld">••••••••••••••</span><span>Verify</span><span class="fld">••••••••••••••</span></div>`,'<span class="pb">Back</span>','<span class="pb p">Continue</span>')],
  'sa-fv':['Setup Assistant: select Not Now on the FileVault screen',()=>assist('g-house','','FileVault Disk Encryption','FileVault secures your data by encrypting the contents of your disk and locking your screen with a password.','','<span class="pb hit cur">Not Now</span>','<span class="pb">Turn On</span>')],
@@ -620,7 +629,7 @@ $$('[data-v]').forEach(f=>{const [label,draw]=V[f.dataset.v];f.innerHTML=draw();
 /* Where you are, checks, steps */
 $$('.where').forEach(w=>{const [icon,a,b]=w.dataset.w.split('|');w.innerHTML=use(icon==='web'?'i-globe':'i-laptop')+`<div><b>${a}</b><span>${b.replace('{admin}',admin)}</span></div>`});
 $$('.check h3').forEach(h=>h.insertAdjacentHTML('afterbegin',use('i-seal')));
-$$('.part').forEach(p=>$$('.step',p).forEach((s,i)=>{s.id=p.id+'-'+(i+1);const b=document.createElement('button');b.className='tick';b.type='button';b.innerHTML='<span></span>'+use('i-check');s.prepend(b);b.onclick=()=>{state.ticks[s.id]?delete state.ticks[s.id]:state.ticks[s.id]=1;save();paint()}}));
+$$('.part').forEach(p=>$$('.step',p).forEach((s,i)=>{s.id=p.id+'-'+(i+1);const b=document.createElement('button');b.className='tick';b.type='button';b.innerHTML='<span></span>'+use('i-check');s.prepend(b);b.onclick=()=>{state.ticks[s.id]?delete state.ticks[s.id]:state.ticks[s.id]=1;state.done[p.id]=$$('.step',p).every(x=>x.hidden||state.ticks[x.id]);save();paint()}}));
 
 /* Help beside the part where it happens: copies of the entries in Problems */
 $$('[data-help]').forEach(h=>{h.innerHTML='<h3>If something is different</h3>';h.dataset.help.split(' ').forEach(k=>{const d=$('#h-'+k).cloneNode(true);d.removeAttribute('id');h.append(d)})});
@@ -628,15 +637,16 @@ $$('[data-help]').forEach(h=>{h.innerHTML='<h3>If something is different</h3>';h
 /* Terminal windows */
 const WHO={admin:'New Mac',own:'Your own computer',hostel:'New Mac',path:'Path to paste',show:'What you see'};
 function lines(pre){pre.innerHTML=pre.innerHTML.split('\n').map(l=>`<span class="ln ${/^\s/.test(l)||pre.dataset.raw?'cont':''}">${l}</span>`).join('')}
-$$('.term').forEach(t=>{const k=t.dataset.as,pre=$('pre:not(.out)',t)||t.querySelector('pre:not(.out)');
+$$('.term').forEach((t,n)=>{const k=t.dataset.as;
   const h=document.createElement('header');h.innerHTML=lights+`<span>${WHO[k]}${k==='admin'?' — '+admin:k==='hostel'?' — hostel':''}</span>`;
   const cmd=t.querySelector('pre:not(.out)');
   if(cmd){if(k==='path')cmd.dataset.raw=1;if(!cmd.id)lines(cmd);
-    const b=document.createElement('button');b.type='button';b.textContent='Copy';b.setAttribute('aria-label','Copy the command');h.append(b);
+    const b=document.createElement('button');b.type='button';b.textContent='Copy';const says=(face,spoken)=>{b.textContent=face;$('#say').textContent=spoken};
+    cmd.id=cmd.id||'cmd-'+n;b.setAttribute('aria-describedby',cmd.id);h.append(b);
     b.onclick=async()=>{const text=$$('.ln',cmd).map(l=>l.textContent).join('\n');
-      try{await navigator.clipboard.writeText(text);b.textContent='Copied'}
-      catch{const r=document.createRange();r.selectNodeContents(cmd);const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Press Cmd-C'}
-      setTimeout(()=>b.textContent='Copy',1800)}}
+      try{await navigator.clipboard.writeText(text);says('Copied','Copied')}
+      catch{const r=document.createRange();r.selectNodeContents(cmd);const s=getSelection();s.removeAllRanges();s.addRange(r);says('Press Cmd-C','The command is selected. Press Command C to copy it.')}
+      setTimeout(()=>says('Copy',''),1800)}}
   t.prepend(h)});
 
 /* State */
@@ -644,10 +654,10 @@ const KEY='hostel-mac-setup';
 let state={name:'office-mac',admin:'admin',tools:['xcode','ios-simulator','macos-desktop','android-emulator','jdk:21'],ticks:{},done:{}};
 const merge=s=>{if(s&&typeof s==='object')state={...state,...s,ticks:{...s.ticks},done:{...s.done}}};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}};
-const clean=(v,f)=>v.toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^-+|-+$/g,'')||f;
+const clean=(v,f)=>v.toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^[^a-z]+|-+$/g,'')||f;
 const has=t=>state.tools.includes(t);
 const flags=()=>{const ios=has('ios-simulator'),m=has('macos-desktop'),sign=has('apple-signing'),and=has('android-emulator');
-  return{apple:ios||m||sign||has('xcode'),screen:ios||m,noscreen:!(ios||m),mac:m,sign,shot:ios||m||and,noshot:!(ios||m||and)}};
+  return{ios,apple:ios||m||sign||has('xcode'),screen:ios||m,noscreen:!(ios||m),mac:m,sign,shot:ios||m||and,noshot:!(ios||m||and)}};
 
 const parts=$$('.part'), byId=id=>parts.find(p=>p.id===id);
 $('#nav').innerHTML=parts.map(p=>`${p.id==='care'?'<hr>':''}<a href="#${p.id}" data-p="${p.id}"><span class="dot"></span><span class="t">${p.dataset.title}<small hidden>Not needed</small></span></a>`).join('');
@@ -660,7 +670,8 @@ function paint(){
   $$('[data-if]').forEach(e=>e.hidden=!f[e.dataset.if]);
   const j=$('#joincmd'); j.textContent=`hostel config machines add ${name}`+state.tools.map(t=>` \\\n  --tool ${t}`).join(''); lines(j);
   const tool=f.mac?'macos-desktop':has('ios-simulator')?'ios-simulator':has('android-emulator')?'android-emulator':state.tools[0]||'';
-  const t=$('#testcmd'); t.textContent=`hostel acquire ${tool?tool+' ':''}--task "check the new Mac"\nhostel info\n${f.shot?'hostel screenshot -o check.png\n':''}hostel release`; lines(t);
+  const t=$('#testcmd'); t.textContent=`hostel acquire ${tool?tool+' ':''}--task "check the new Mac"`; lines(t);
+  const l=$('#lookcmd'); l.textContent='hostel info'+(f.shot?'\nhostel screenshot -o check.png':''); lines(l);
   parts.forEach(p=>{let n=0;$$('.step',p).forEach(s=>{if(s.hidden)return;n++;const d=!!state.ticks[s.id];s.classList.toggle('done',d);const b=$$('.tick',s)[0];b.firstChild.textContent=n;b.setAttribute('aria-pressed',d);b.setAttribute('aria-label',`Step ${n} done`)});
     const ok=needed(p);let note=$$('.skipnote',p)[0];
     if(!ok&&!note){note=document.createElement('div');note.className='note skipnote';note.innerHTML='<b>You can skip this part</b>The tools that you selected at the start do not need it.';p.querySelector('header').after(note)}
@@ -688,6 +699,7 @@ $('#next').onclick=()=>{
   if(cur.id==='welcome'){const n=parts.find(p=>p.dataset.n&&needed(p)&&!state.done[p.id]);return go((n||parts[1]).id)}
   if(!cur.dataset.n)return go('welcome');
   state.done[cur.id]=1;save();go(step(cur,1).id)};
+$('#nav').onclick=e=>{const a=e.target.closest('a');if(a&&location.hash==='#'+a.dataset.p){e.preventDefault();show(a.dataset.p,true)}};
 $('#menu').onclick=()=>{const o=$('#side').classList.toggle('open');$('#menu').setAttribute('aria-expanded',o)};
 $('#whole').onchange=e=>{document.body.classList.toggle('whole',e.target.checked);cur.scrollIntoView()};
 
