@@ -5,6 +5,38 @@ behind an HTTPS proxy with TLS. Machines behind NAT (for example a Mac at home)
 connect to the server with `hostel machine connect` (before M9: `hostel helper connect`)
 (section 6).
 
+## Without a domain or a proxy
+
+If your computers can reach the machine at an IP address, a LAN name, or a VPN
+name, the server can serve HTTPS with its own certificate. Then you do not need
+section 2.
+
+1. Sign in as the user that will run the service: not root, but with `sudo`. If
+   the machine has only root, make one first (`adduser alice`, then
+   `usermod -aG sudo alice`, or the group `wheel` on Fedora and similar systems).
+2. Install:
+
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/csansoon/hostel/main/install.sh | sudo sh -s -- --dir /opt/hostel/bin --server /opt/hostel
+   sudo chown -R "$USER" /opt/hostel && sudo ln -sf /opt/hostel/bin/hostel /usr/local/bin/hostel
+   ```
+
+3. Open TCP 7410 in the firewall. Then initialize the server, with the address of
+   your machine in place of `hostel.example.com`:
+
+   ```sh
+   hostel server init --listen 0.0.0.0:7410 --url https://hostel.example.com:7410 --helper-dir /opt/hostel/helpers
+   ```
+
+   It asks for a name for the server and for your name. Then it prints the invite
+   code for your computer; use it within 24 hours.
+4. Start the server with the systemd unit in section 4, with your user in `User=`.
+   For a short test, `hostel server run` starts it in the terminal; stop it with
+   Ctrl-C before you start the service.
+
+Then connect your computer and invite others (section 4.1), add machines
+([machine-setup.md](machine-setup.md)), and make backups (section 9).
+
 ## 1. What you need
 
 - A Linux VM with systemd, amd64 or arm64. 2 CPUs and 4 GB are enough.
