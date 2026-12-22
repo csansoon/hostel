@@ -5,6 +5,25 @@ behind an HTTPS proxy with TLS. Machines behind NAT (for example a Mac at home)
 connect to the server with `hostel machine connect` (before M9: `hostel helper connect`)
 (section 6).
 
+## Without a domain or a proxy
+
+If your computers can reach the machine at an IP address, a LAN name, or a VPN
+name, the server can serve HTTPS with its own certificate. As the user that runs
+the service (not root):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/csansoon/hostel/main/install.sh | sudo sh -s -- --dir /opt/hostel/bin --server /opt/hostel
+sudo chown -R "$USER" /opt/hostel && sudo ln -sf /opt/hostel/bin/hostel /usr/local/bin/hostel
+hostel server init --listen 0.0.0.0:7410 --url https://hostel.example.com:7410 --helper-dir /opt/hostel/helpers
+hostel server run
+```
+
+Replace `hostel.example.com` with the address of the machine, and open TCP 7410.
+`hostel server init` prints the invite code for your computer; use it within 24
+hours (section 4.1). To keep the server on, use the systemd unit in section 4
+with your user in `User=`. The rest of this guide is for a server behind a
+proxy.
+
 ## 1. What you need
 
 - A Linux VM with systemd, amd64 or arm64. 2 CPUs and 4 GB are enough.
