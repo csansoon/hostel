@@ -51,12 +51,13 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/csansoon/hostel/main/install.ps1 | iex
 ```
 
-To update later, run `hostel update`.
+Open a new terminal. If it does not find `hostel`, add the folder that the
+installer named to your `PATH`. To update later, run `hostel update`.
 
 ### 2. Connect
 
-Run `hostel`, choose **Check in**, and paste your invite code. Your agents use
-the same connection. In the app, `?` shows all keys.
+Run `hostel`, choose **Check in**, and paste your invite code (it starts with
+`hostel1-`). Your agents use the same connection. In the app, `?` shows all keys.
 
 ### 3. Tell your agents
 
@@ -88,8 +89,8 @@ To do it yourself, follow the [server guide](docs/deploy-vps.md).
 
 ## Add machines
 
-In the app, an admin opens **Rooms** and presses `+`. Each type of machine has a
-guide:
+To add your own computer, an admin opens **Rooms** in the app and presses `+`.
+Azure and on-demand machines use the commands in their guides.
 
 | Machine | Guide |
 |---|---|
