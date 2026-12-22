@@ -2,6 +2,7 @@
 
 This guide adds a computer to Hostel as a machine: a Mac, a Windows computer,
 or a Linux computer. An administrator of that computer does these steps once.
+For a Mac, start with the step-by-step guide [mac-setup.md](mac-setup.md).
 For on-demand machines from a provider (Namespace), see section 7. For an
 existing Azure virtual machine that runs only when leases need it, see section 9.
 
@@ -64,89 +65,37 @@ few minutes, and `hostel tools` lists it for its tools.
 
 ## 3. Mac
 
-Apple silicon and macOS 26 or later.
+**Follow [Set up a new Mac for Hostel](mac-setup.md).** It has all steps for a
+person, in order, from the first start of the Mac to the first lease. This section
+has only what that guide does not explain.
 
-### 3.1 Join
+### 3.1 to 3.5 Setup
 
-As the administrator, run the printed command (`curl … | sudo sh -s -- machine
-join <code>`). It creates `hostel`, installs the server key, and installs the
-LaunchDaemon `so.hostel.machine-connect` (log:
-`/var/log/hostel-machine-connect.log`). The token is in `/etc/hostel`, which
-`hostel` cannot read. If a step fails, fix it and run the same command again.
+| Subject | In [mac-setup.md](mac-setup.md) |
+|---|---|
+| 3.1 Join, developer tools | Part 6 |
+| 3.2 Remote Login | Part 8 |
+| 3.3 Xcode and the iOS runtime | Part 3 |
+| 3.4 Desktop session | Parts 2 and 7 |
+| 3.5 Screenshots and UI control | Part 4 |
 
-Let `hostel` use the developer tools without a password prompt (a prompt over
-SSH stops a script until its timeout):
+- **What the join installs.** The user `hostel`, the server key, and the
+  LaunchDaemon `so.hostel.machine-connect` (log:
+  `/var/log/hostel-machine-connect.log`). The token is in `/etc/hostel`, which
+  `hostel` cannot read.
+- **Order.** Turn on Remote Login last. Without it the machine is offline and gets
+  no lease, so no lease starts on a Mac that is only partly set up.
+- **More than one Xcode.** Set `DEVELOPER_DIR` in the machine's `env`.
+- **Security.** With FileVault off and automatic login, a person with physical
+  access can read the disk and use the session. With Automation Mode, any process
+  on the Mac can control its desktop. Use a spare computer.
+- **No password login over SSH** (optional). As the administrator, with Remote
+  Login on:
 
-```sh
-sudo DevToolsSecurity -enable
-sudo dseditgroup -o edit -a hostel -t user _developer
-```
-
-### 3.2 Remote Login
-
-1. System Settings > General > Sharing > Remote Login: on.
-2. Click (i) next to Remote Login. "Allow access for": only these users, with
-   `hostel` (and your own user if you need it).
-3. Optional: turn off password login for SSH:
-
-   ```sh
-   printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\n' | sudo tee /etc/ssh/sshd_config.d/100-hostel.conf
-   sudo sshd -t && sudo launchctl kickstart -k system/com.openssh.sshd
-   ```
-
-Check: `/var/log/hostel-machine-connect.log` says that the machine is connected.
-
-### 3.3 Xcode and the iOS runtime
-
-For `xcode` and `ios-simulator`:
-
-```sh
-# Install Xcode in /Applications/Xcode.app (App Store or developer.apple.com), then:
-sudo xcode-select -s /Applications/Xcode.app
-sudo xcodebuild -license accept
-sudo xcodebuild -runFirstLaunch
-xcodebuild -downloadPlatform iOS
-sudo -u hostel xcrun simctl list runtimes      # must list the iOS runtime
-```
-
-Do not create simulators: `ios-simulator` creates and deletes its own. For more
-than one Xcode, set `DEVELOPER_DIR` in the machine's `env`.
-
-### 3.4 Desktop session
-
-For `ios-simulator` and `macos-desktop`. The `hostel` user must be logged in at
-the console, with the screen unlocked, after each restart.
-
-1. System Settings > Users & Groups > "Automatically log in as": `hostel`. This
-   needs FileVault off.
-2. As `hostel`, in System Settings > Lock Screen: "Start Screen Saver when
-   inactive" and "Turn display off when inactive": Never. "Require password
-   after screen saver begins or display is turned off": Never.
-3. `sudo pmset -a sleep 0 disksleep 0`
-4. Restart. The desktop of `hostel` must show without a password.
-
-Security note: with FileVault off and automatic login, a person with physical
-access can read the disk and use the session. Use a spare computer.
-
-### 3.5 Screenshots and UI control
-
-For `macos-desktop` (and screenshots of `ios-simulator`):
-
-1. **Screen Recording** for screenshots over SSH: System Settings > Privacy &
-   Security > Screen & System Audio Recording > "+", press Cmd-Shift-G, type
-   `/usr/libexec/sshd-keygen-wrapper`, and add it.
-2. **Automation Mode** without a password, for agent-device (XCTest):
-
-   ```sh
-   sudo automationmodetool enable-automationmode-without-authentication
-   automationmodetool        # must not say "requires user authentication"
-   ```
-
-   Any process on the Mac can then control its desktop.
-
-Check: a lease with `macos-desktop` gives a screenshot of the desktop, not of the
-lock screen (`hostel acquire macos-desktop`, `hostel screenshot`, `hostel
-release`).
+  ```sh
+  printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\n' | sudo tee /etc/ssh/sshd_config.d/100-hostel.conf
+  sudo sshd -t && sudo launchctl kickstart -k system/com.openssh.sshd
+  ```
 
 ### 3.6 Mac app QA
 
@@ -218,17 +167,10 @@ the tool can read them.
 
    Then delete the local files, or keep them only in a password manager.
 4. **Each Mac** (once for each Mac). Register its Provisioning UDID in the Apple
-   team (developer.apple.com > Devices > +, macOS):
-
-   ```sh
-   system_profiler SPHardwareDataType | grep "Provisioning UDID"
-   ```
-
-   Hostel never registers a Mac. A team can register 100 Macs in each membership
-   year, and a removed Mac does not give its place back. The UDID of a Mac
-   stays the same when macOS is installed again, but each new virtual machine
-   gets a new one: give `apple-signing` only to machines with a fixed UDID (for
-   example static Macs). Then add the tool to the machine's tools: `hostel
+   team ([mac-setup.md](mac-setup.md), part 5). Hostel never registers a Mac. The
+   UDID of a Mac stays the same when macOS is installed again, but each new virtual
+   machine gets a new one: give `apple-signing` only to machines with a fixed UDID
+   (for example static Macs). Then add the tool to the machine's tools: `hostel
    config edit`, or `hostel config machines set <machine>
    tools=<its tools>,apple-signing`.
 
