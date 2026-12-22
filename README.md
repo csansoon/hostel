@@ -22,8 +22,9 @@ gets a machine only for itself, builds and tests the app there, and gives it bac
 1. **Ask.** An agent asks for tools, for example "an iPhone simulator". Many agents
    can ask at the same time, from one computer or from many.
 2. **Wait.** If a machine with these tools is free, the agent gets it immediately. If
-   not, the agent waits for its turn and sees an estimate of the time. An agent that
-   needs Android does not wait for a busy iPhone simulator.
+   not, the agent waits for its turn and sees an estimate of the time. Agents wait
+   only for machines that they can use: a line for the iPhone simulator does not stop
+   an agent when an Android machine is free for it.
 3. **Work.** Hostel sends the agent's code to the machine. The agent builds the app,
    uses it, and takes screenshots. No other agent can use its room.
 4. **Leave.** The agent gives the room back, or Hostel takes it back after 10
