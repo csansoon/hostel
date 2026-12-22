@@ -68,7 +68,8 @@ Add this to the instructions file of your agents (for example `AGENTS.md` or
 
 This computer can borrow remote machines for builds, UI QA, and device tests.
 Before the first use in a session, run `hostel agent-guide` and follow it. Ask
-only for the tools that you need; ask for a screen tool only to see the app. Always run `hostel release` when you are done.
+only for the tools that you need; ask for a screen tool only to see the app.
+Always run `hostel release` when you are done.
 ```
 
 Then ask your agent, for example: "Test the sign-in screen on an iPhone with
