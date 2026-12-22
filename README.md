@@ -21,23 +21,10 @@ app there, and gives the machine back.
 
 ```mermaid
 flowchart LR
-    subgraph clients["Your computers"]
-        A["Agents and your code"]
-    end
-    subgraph server["Hostel server"]
-        Q["Waiting line"]
-    end
-    subgraph machines["Machines"]
-        M1["Mac"]
-        M2["Windows"]
-        M3["Linux"]
-        M4["Cloud"]
-    end
-    A <--> Q
-    Q <--> M1
-    Q <--> M2
-    Q <--> M3
-    Q <--> M4
+    A["<b>Your computers</b><br/>agents and your code"]
+    S["<b>Hostel server</b><br/>one waiting line"]
+    M["<b>Machines</b><br/>Mac, Windows,<br/>Linux, cloud"]
+    A <--> S <--> M
 ```
 
 1. **Ask.** The agent asks for tools, for example "an iPhone simulator".

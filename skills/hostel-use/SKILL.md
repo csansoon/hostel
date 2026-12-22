@@ -9,8 +9,8 @@ The code stays on the local computer. Hostel sends it to the machine, runs
 commands there, and deletes the changes at the end of the lease. The computer
 must be connected (`hostel-install`).
 
-**`hostel agent-guide` is the source of truth.** Run it at the start of a task
-and follow it. It also has the guide of each tool of your server. This skill
+**`hostel agent-guide` is the source of truth.** Run it before your first use
+of Hostel, and again when your saved notes do not answer a question. It also has the guide of each tool of your server. This skill
 summarizes it.
 
 ## The rule
