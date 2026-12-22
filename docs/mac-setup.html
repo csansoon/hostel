@@ -699,7 +699,8 @@ $('#next').onclick=()=>{
   if(cur.id==='welcome'){const n=parts.find(p=>p.dataset.n&&needed(p)&&!state.done[p.id]);return go((n||parts[1]).id)}
   if(!cur.dataset.n)return go('welcome');
   state.done[cur.id]=1;save();go(step(cur,1).id)};
-$('#nav').onclick=e=>{const a=e.target.closest('a');if(a&&location.hash==='#'+a.dataset.p){e.preventDefault();show(a.dataset.p,true)}};
+/* A preview service adds a <base>, which sends plain #links to another page. */
+$('#nav').onclick=e=>{const a=e.target.closest('a');if(a&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();go(a.dataset.p)}};
 $('#menu').onclick=()=>{const o=$('#side').classList.toggle('open');$('#menu').setAttribute('aria-expanded',o)};
 $('#whole').onchange=e=>{document.body.classList.toggle('whole',e.target.checked);cur.scrollIntoView()};
 

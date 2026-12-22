@@ -65,8 +65,10 @@ few minutes, and `hostel tools` lists it for its tools.
 
 ## 3. Mac
 
-**Follow [Set up a Mac for Hostel](mac-setup.html).** Download the file and open
-it in a browser: GitHub shows only its source. It has all steps for a person, in
+**Follow [Set up a Mac for Hostel](mac-setup.html).** GitHub shows only the source
+of the file: download it and open it in a browser, or use the
+[preview](https://htmlpreview.github.io/?https://github.com/csansoon/hostel/blob/main/docs/mac-setup.html)
+(htmlpreview.github.io, a service of a third party). It has all steps for a person, in
 order, from the first start of the Mac to the first lease. This section has only
 what that guide does not explain.
 
