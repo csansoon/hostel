@@ -31,6 +31,8 @@ $record.InitialDetectionTime = (Get-Date).AddHours(-1)
 Assert-Detection ''
 
 if ($env:OS -ne 'Windows_NT') { return }
+# The helper reads JSON without a byte order mark.
+$OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 $root = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
 $bin = Join-Path $root 'bin'
 $tools = Join-Path $root 'tools'

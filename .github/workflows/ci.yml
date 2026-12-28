@@ -47,6 +47,9 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - name: Test helper upload failures over SSH
+        run: go test -tags e2e -count=1 -timeout 3m ./test/windows
       - name: Check Defender reports and desktop readiness
+        if: always()
         shell: powershell
         run: ./test/e2e/windows-diagnostics.ps1
