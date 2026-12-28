@@ -415,6 +415,11 @@ func (h *helper) miseInstall(stdin io.Reader) (protocol.MiseInstallResponse, err
 	if err := h.writeDesktopCommand(); err != nil {
 		return resp, err
 	}
+	if runtime.GOOS == "darwin" && req.AgentDevice {
+		if err := h.patchMacClicks(); err != nil {
+			return resp, err
+		}
+	}
 	if runtime.GOOS == "windows" && req.AgentDevice {
 		if err := h.installWinApp(ctx); err != nil {
 			return resp, err

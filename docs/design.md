@@ -1550,6 +1550,10 @@ and Hostel does not use another mise that the machine has.
   and sessions, and cleanup deletes them with the room. The iOS runner build stays
   in `~/.agent-device/apple-runner` and is reused by later leases. The server
   option `mise.agent_device = false` turns it off.
+  On macOS, provisioning patches the pinned runner in Hostel's mise cache.
+  It initializes AppKit before XCTest sends input and uses mouse clicks for
+  primary taps. On macOS 27.3.1, a tap can crash before initialization or
+  report success without sending mouse events. Other Apple targets keep taps.
 
 ### Guest (`~/.config/hostel/config.toml`)
 

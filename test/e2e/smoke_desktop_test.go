@@ -114,8 +114,11 @@ max_lifetime = "3h"
 	if r := agent("snapshot", "-i"); !strings.Contains(r.stdout, "Count: 0") {
 		t.Fatalf("snapshot of the app: %s", r.stdout)
 	}
-	agent("click", `"id=add"`)
-	agent("click", `"id=add"`)
+	e.mustHostel("run", "--", `agent-device tap "id=add" --platform macos`)
+	if r := agent("get", "text", `"id=count"`); !strings.Contains(r.stdout, "Count: 1") {
+		t.Fatalf("label after tap: %s", r.stdout)
+	}
+	e.mustHostel("run", "--", `agent-device click "id=add" --platform macos`)
 	if r := agent("get", "text", `"id=count"`); !strings.Contains(r.stdout, "Count: 2") {
 		t.Fatalf("label after two clicks: %s", r.stdout)
 	}
