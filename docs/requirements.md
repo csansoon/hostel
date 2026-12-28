@@ -101,6 +101,7 @@ All other terms are plain technical words.
 | 2026-11-13 | M11: one OS user for each lease is opt-in for each machine (`lease_users`), on macOS and Linux; leases whose tools need the machine user's account keep it. A narrow sudo rule (only `hostel lease-user ...`, installed by `hostel machine join`) gives the root step. The egress firewall comes later. The cleanup audit removes new persistence, records each item in the event log, and makes the machine `broken` only when an item cannot be removed. |
 | 2026-11-12 | Desktop app follow-ups (M10h, `m10h-implementation.md`): no secret store now (planned for later); signing material for app builds is part of the machine setup, installed once by an administrator and usable by every lease on that machine. Tunnel and forward traffic counts as lease activity, beside the other signals. A Windows test flight of a real app through Hostel comes before the fixes. One machine setup guide covers all machine kinds. |
 | 2026-11-12 | The Windows desktop user is the machine user (M10h): Windows starts a packaged app only for the user of the desktop session. A `windows-desktop` machine signs in `hostel` automatically and is used only by Hostel (Windows 11 has one desktop session). |
+| 2026-12-28 | During cleanup, retry an interrupted macOS process scan twice with increasing delays. Keep the room unavailable. Report a timeout separately from a signal. R24 still applies if cleanup fails. |
 
 ## 4. Functional requirements
 

@@ -2206,7 +2206,14 @@ The gateway has already closed the lease's connections (section 13). The helper
 `cleanup` command then runs these steps. Each step runs even if an earlier step
 failed; the result lists each step.
 
-1. Stop all processes of the lease: job process groups from `supervisor.json`, and
+1. On macOS, if `ps` reaches its 30-second deadline or receives a fatal signal
+   during a required cleanup scan, repeat the scan after 1 second and then
+   after 2 seconds. Start each scan with a new process list. Do not repeat
+   tool scripts. Report the last error and attempt count if all three scans
+   fail. An unreadable session file fails the scan. A missing file is valid
+   when the room has no recorded sessions.
+
+   Stop all processes of the lease: job process groups from `supervisor.json`, and
    all processes of the machine user that either have `HOSTEL_LEASE=<lease id>` in
    their environment (macOS: `ps -E`, Linux: `/proc/<pid>/environ`) or are in a
    session of the lease. Processes that detach from their group (Gradle daemon,
