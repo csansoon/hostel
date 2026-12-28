@@ -458,6 +458,7 @@ func (s *Server) runCheck(ctx context.Context, machine *machineops.Machine, mach
 		Env: envNames(t), CheckedAt: time.Now()}
 	if t.Script(osName, config.StepCheck) != "" {
 		timeout := t.ScriptTimeout(config.StepCheck)
+		deadline := time.Now().Add(timeout)
 		var resp protocol.RunScriptResponse
 		var err error
 		attempt := 1
@@ -471,6 +472,9 @@ func (s *Server) runCheck(ctx context.Context, machine *machineops.Machine, mach
 				break
 			}
 			delay := time.Duration(attempt) * time.Second
+			if time.Until(deadline) < delay+time.Second {
+				break
+			}
 			if err := s.store.AddEvent(ctx, time.Now(), "", machineID, "script", fmt.Sprintf("%s check attempt %d returned 75; retry in %s", t.Name, attempt, delay)); err != nil {
 				return fmt.Errorf("record check retry: %w", err)
 			}
@@ -478,6 +482,10 @@ func (s *Server) runCheck(ctx context.Context, machine *machineops.Machine, mach
 			case <-ctx.Done():
 				return ctx.Err()
 			case <-time.After(delay):
+			}
+			timeout = time.Until(deadline)
+			if timeout < time.Second {
+				break
 			}
 			attempt++
 		}

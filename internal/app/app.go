@@ -579,6 +579,9 @@ func (m *model) View() string {
 		}
 		right = mutedStyle.Render(clean(m.st.User)) + " " + role
 	}
+	if alerts := m.st.MachineAlerts(); len(alerts) > 0 {
+		right = pill(fmt.Sprintf("%d broken", len(alerts)), colRed) + " " + right
+	}
 	// A long place gives way to the user and role.
 	left = ansi.Truncate(left, max(w-lipgloss.Width(right)-1, 10), "…")
 	gap := max(w-lipgloss.Width(left)-lipgloss.Width(right), 1)

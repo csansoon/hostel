@@ -4,6 +4,7 @@ package e2e
 
 import (
 	"fmt"
+	"os"
 	"os/exec"
 	"strings"
 	"testing"
@@ -237,7 +238,24 @@ func TestCleanupUnreadableSessions(t *testing.T) {
 
 func TestCheckRecovery(t *testing.T) {
 	t.Parallel()
-	f := newFixture(t, nil)
+	// Run the shipped simulator check in Docker. Only xcrun is simulated.
+	check, err := os.ReadFile("../../tools/ios-simulator/check.macos.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	xcrun := `xcrun() {
+		if [ -f "$HOSTEL_CACHE_DIR/retry-check" ]; then
+			echo attempt >> "$HOSTEL_CACHE_DIR/check-attempts"
+			if [ -f "$HOSTEL_CACHE_DIR/still-failing" ] || [ "$(wc -l < "$HOSTEL_CACHE_DIR/check-attempts")" -lt 3 ]; then
+				return 1
+			fi
+		fi
+		for option in $(echo "$HOSTEL_TOOL_ALL_OPTIONS" | tr ',' ' '); do
+			echo "hostel-golden-$option-27.2 (device)"
+		done
+	}
+`
+	f := newFixture(t, &fixtureOpts{tools: map[string]map[string]string{"fake-screen": {"check.linux.sh": xcrun + string(check)}}})
 	f.marker("retry-check", true)
 	f.s = f.s.restart()
 	f.s.waitMachine("home/box", protocol.MachineRunning, machineReady)
@@ -260,7 +278,7 @@ func TestCheckRecovery(t *testing.T) {
 		t.Fatalf("member status: %s", r)
 	}
 	a := f.e.startApp(f.e.home, append(f.e.environ(), "HOSTEL_TOKEN="+f.e.admin)...)
-	a.waitFor(30*time.Second, "▌ .+Front desk")
+	a.waitFor(30*time.Second, "▌ .+Front desk", "1 broken")
 	a.in("2")
 	a.waitFor(10*time.Second, "ACTION REQUIRED", "home/box", "after 3 attempts")
 	a.quit()
