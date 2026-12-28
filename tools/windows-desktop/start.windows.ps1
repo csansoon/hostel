@@ -1,4 +1,7 @@
+# A dot-sourced script can exit without stopping its caller.
+$LASTEXITCODE = 0
 . (Join-Path $PSScriptRoot 'check.windows.ps1')
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 # Only a lease that asked for windows-desktop runs this, and that lease holds
 # the whole machine. Stop removes what the lease added: the packages of the
 # machine user (with their app data), and the processes of the desktop session.

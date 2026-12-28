@@ -9,32 +9,34 @@ $exe = Join-Path $root 'bin\hostel.exe'
 # removes its desktop.json within 2 s, and the desktop task starts the new one
 # within 10 s. So the file must be newer than the helper, and its address must
 # accept a connection.
-function Test-Desktop {
+function Get-DesktopProgram {
 	try {
 		$f = Get-Item $file -ErrorAction Stop
-		if ($f.LastWriteTimeUtc -lt (Get-Item $exe).LastWriteTimeUtc) { return $false }
+		if ($f.LastWriteTimeUtc -lt (Get-Item $exe).LastWriteTimeUtc) { return }
 		$addr = (Get-Content $file -Raw | ConvertFrom-Json).addr
-		if ($addr -notmatch '^127\.0\.0\.1:[0-9]+$') { return $false }
-		$i = $addr.LastIndexOf(':')
+		if ($addr -notmatch '^127\.0\.0\.1:[0-9]+$') { return }
+		$port = [int]($addr.Split(':')[1])
 		$c = New-Object Net.Sockets.TcpClient
-		try { return $c.ConnectAsync($addr.Substring(0, $i), [int]$addr.Substring($i + 1)).Wait(1000) } finally { $c.Dispose() }
-	} catch { return $false }
+		try {
+			if (-not $c.ConnectAsync('127.0.0.1', $port).Wait(1000)) { return }
+		} finally { $c.Dispose() }
+		# A disconnected session can still have its own copy of the program.
+		$listener = Get-NetTCPConnection -State Listen -LocalAddress 127.0.0.1 -LocalPort $port -ErrorAction Stop
+		$program = Get-Process -Id $listener.OwningProcess -ErrorAction Stop
+		if ($program.Path -eq $exe) { return $program }
+	} catch { return }
 }
 $deadline = (Get-Date).AddSeconds(30)
-while (-not (Test-Desktop) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
-if (-not (Test-Desktop)) {
-	[Console]::Error.WriteLine("the desktop program does not run: sign in the desktop user, and check the Hostel desktop task")
+do {
+	$program = Get-DesktopProgram
+	if ($program) { break }
+	Start-Sleep -Milliseconds 500
+} while ((Get-Date) -lt $deadline)
+if (-not $program -or $program.SessionId -eq 0) {
+	[Console]::Error.WriteLine("cannot verify the desktop listener: sign in the desktop user, check the Hostel desktop task and access to Get-NetTCPConnection")
 	exit 1
 }
-# The desktop program: a hostel process of the machine user (Path is empty for
-# the processes of other users) in a desktop session.
-# A process can end during the loop; then Path throws.
-$program = @(Get-Process hostel -ErrorAction SilentlyContinue | Where-Object { try { $_.SessionId -ne 0 -and $_.Path -eq $exe } catch { $false } })
-if (-not $program) {
-	[Console]::Error.WriteLine("the desktop program does not run: sign in the desktop user, and check the Hostel desktop task")
-	exit 1
-}
-$session = $program[0].SessionId
+$session = $program.SessionId
 # A Remote Desktop login of another user disconnects this session: the desktop
 # program still runs, but no window gets input or is drawn. The connect state
 # from the WTS API (0: active) does not depend on the system language, and a

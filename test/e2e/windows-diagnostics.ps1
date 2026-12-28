@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path (Split-Path $PSScriptRoot)
 $helper = 'C:\Users\hostel\hostel\bin\hostel.exe'
 $staging = 'C:\Users\hostel\hostel\bin\.upload\hostel.exe'
-$age = 30
+$age = 1
 function Get-MpThreatDetection { $record }
 function Assert-Detection($expected) {
 	$result = & (Join-Path $repo 'internal/machineops/defender.ps1')
@@ -12,7 +12,7 @@ function Assert-Detection($expected) {
 $record = [pscustomobject]@{
 	ActionSuccess = $true
 	CleaningActionID = 2
-	InitialDetectionTime = Get-Date
+	InitialDetectionTime = (Get-Date).AddSeconds(-3)
 	Resources = @('file:_other', "file:_$helper")
 }
 Assert-Detection 'quarantine'
@@ -36,18 +36,23 @@ $bin = Join-Path $root 'bin'
 $tools = Join-Path $root 'tools'
 $exe = Join-Path $bin 'hostel.exe'
 try {
-	New-Item -ItemType Directory $bin,$tools | Out-Null
-	Copy-Item (Join-Path $repo 'tools/windows-desktop') $tools -Recurse
+	New-Item -ItemType Directory -Path $bin,$tools | Out-Null
+	Copy-Item (Join-Path $repo 'tools/windows-desktop') (Join-Path $tools 'windows-desktop') -Recurse
 	go build -o $exe ./cmd/hostel
 	if ($LASTEXITCODE) { throw 'Build failed' }
 	function Check-Desktop {
 		$response = '{"timeout_seconds":60}' | & $exe helper run-script windows-desktop check | ConvertFrom-Json
-		if ($LASTEXITCODE -or !$response -or $response.missing -or $response.timed_out) { throw 'Desktop check did not run' }
+		if ($LASTEXITCODE -or !$response -or $response.missing -or $response.timed_out) { throw "Desktop check failed: exit=$LASTEXITCODE missing=$($response.missing) timeout=$($response.timed_out) error=$($response.error)" }
 		return $response
 	}
 	$failed = Check-Desktop
 	if ($failed.exit_code -ne 1 -or $failed.output_tail -notmatch 'Hostel desktop task') { throw 'Missing desktop did not report the task' }
-	if ((Get-Process -Id $PID).SessionId -ne 0) {
+	$start = '{"timeout_seconds":60}' | & $exe helper run-script windows-desktop start --room a | ConvertFrom-Json
+	if ($LASTEXITCODE -or $start.exit_code -ne 1 -or $start.output_tail -notmatch 'Hostel desktop task' -or
+		(Test-Path (Join-Path $root 'rooms/a/desktop-packages'))) { throw 'Lease start continued without the desktop' }
+	if ((Get-Process -Id $PID).SessionId -eq 0) {
+		Write-Warning 'No interactive session on this runner. Use TestSmokeWindowsDesktop for the active desktop case.'
+	} else {
 		$desktop = Start-Process $exe -ArgumentList 'helper desktop serve' -PassThru
 		try {
 			$ready = Check-Desktop

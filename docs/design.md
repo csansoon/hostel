@@ -854,7 +854,8 @@ path as a key (for example Xcode DerivedData) are therefore reused.
    what differs. If the Windows helper upload or its verification fails, the
    server can query Defender history as the machine user for up to 10 seconds.
    Only a successful quarantine of the staging or installed helper during the
-   recent upload interval adds a warning. The probe returns no event details.
+   upload interval (plus up to 10 seconds for probe startup) adds a warning.
+   The probe returns no event details.
    If history is unavailable, keep the upload error.
    The hash of a file is the SHA-256 of its bytes. The hash of a
    tool directory is the SHA-256 of a text with one line `<path> <mode>
@@ -1426,9 +1427,9 @@ simulator. The screen tool `macos-desktop` gives it. Rules:
   (automatic sign-in) and that has the "Hostel desktop" task (`machine-setup.md`,
   section 4.4).
 - **Readiness.** The tool check and lease start both wait up to 30 seconds for
-  the current desktop helper to listen on loopback. They require its executable
-  in an active desktop session. This cannot detect a locked screen. Only
-  lease start records packages and processes for cleanup.
+  the current desktop helper to listen on loopback. The process that owns
+  the listening port must run the helper in an active desktop session. This
+  cannot detect a locked screen. Only lease start records packages and processes for cleanup.
 - **The desktop program.** SSH sessions (Windows session 0) cannot show
   windows, take screenshots, or use UI Automation. The task of the machine user
   starts `hostel helper desktop serve` at its sign-in, in its desktop session.

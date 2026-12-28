@@ -1,6 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$since = (Get-Date).AddSeconds(-$age)
+# Include the 10-second SSH and PowerShell startup budget.
+$since = (Get-Date).AddSeconds(-$age - 10)
 try {
 	foreach ($d in Get-MpThreatDetection -ErrorAction Stop) {
 		# Defender action 2 is quarantine. Never return raw detection records.
