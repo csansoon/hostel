@@ -340,7 +340,20 @@ Unregister-ScheduledTask 'Hostel screen' -Confirm:$false; Remove-Item "$dir\scre
 (Get-CimInstance Win32_VideoController).CurrentHorizontalResolution   # 1920
 ```
 
-Then add `windows-desktop` to the machine's `tools`.
+Then add `windows-desktop` to the machine's `tools`. Hostel checks the
+desktop during provisioning, before use and after cleanup. If the check fails,
+use `hostel status <provider>/<machine>` to see the events. Check the console
+session with `query user` and the task with `Get-ScheduledTask 'Hostel desktop'`.
+An active session can still have a locked screen.
+
+If the helper disappears during upload, open **Windows Security → Virus &
+threat protection → Protection history**. The machine user might not have
+permission to read Defender history. Ask an administrator to check the exact
+file path and time. Keep Defender enabled. Verify the server helper against
+the trusted build. If you suspect a false positive, use
+[Microsoft's file submission service](https://www.microsoft.com/en-us/wdsi/filesubmission)
+with the owner's approval. After you resolve the cause, run
+`hostel admin machine repair <provider>/<machine>`.
 
 Check: `query user` lists `hostel` as `Active` in the `console` session, and a
 lease with `windows-desktop` gives a screenshot (`hostel screenshot`) without

@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	_ "embed"
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
@@ -15,6 +16,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf16"
 
 	"github.com/csansoon/hostel/internal/config"
@@ -242,11 +244,15 @@ func (r *Machine) Sync(ctx context.Context, u Upload) (string, error) {
 		return "", err
 	}
 	if info.Hashes.Helper != helperSum {
+		started := time.Now()
 		if err := r.uploadHelper(ctx, u.HelperFile); err != nil {
-			return "", err
+			return "", r.uploadError(ctx, started, err)
 		}
 		if info, err = r.Info(ctx); err != nil {
-			return "", err
+			return "", r.uploadError(ctx, started, err)
+		}
+		if info.Hashes.Helper == "" && r.OS == config.OSWindows {
+			return "", r.uploadError(ctx, started, errors.New("upload helper: hostel.exe is missing after upload; check Windows Security protection history and file permissions before repair"))
 		}
 		if info.Hashes.Helper != helperSum {
 			return "", fmt.Errorf("upload helper: hash on the machine is %q, want %s", info.Hashes.Helper, helperSum)
@@ -312,6 +318,31 @@ func (r *Machine) uploadHelper(ctx context.Context, file string) error {
 	tmp := Quote(r.Home + "/hostel/bin/.hostel.upload")
 	cmd := fmt.Sprintf("mkdir -p %s && cat > %s && chmod 755 %s && mv %s %s", dir, tmp, tmp, tmp, Quote(r.HelperPath()))
 	return r.run(ctx, "upload helper", cmd, f)
+}
+
+//go:embed defender.ps1
+var defenderCheck string
+
+func (r *Machine) uploadError(ctx context.Context, started time.Time, cause error) error {
+	if r.OS != config.OSWindows || ctx.Err() != nil || errors.Is(cause, ErrUnreachable) {
+		return cause
+	}
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	staging := Path(r.OS, r.Home, "bin", ".upload", "hostel.exe")
+	script := fmt.Sprintf("$helper = '%s'; $staging = '%s'; $age = %d\n",
+		strings.ReplaceAll(r.HelperPath(), "'", "''"), strings.ReplaceAll(staging, "'", "''"),
+		int(time.Since(started)/time.Second)+1) + defenderCheck
+	cmd, err := r.PowerShell(script)
+	if err != nil {
+		return cause
+	}
+	var out bytes.Buffer
+	code, _, err := r.Conn.Run(ctx, cmd, nil, &out)
+	if err != nil || code != 0 || strings.TrimSpace(out.String()) != "quarantine" {
+		return cause
+	}
+	return fmt.Errorf("Microsoft Defender recently quarantined hostel.exe; verify the helper before repair: %w", cause)
 }
 
 // uploadHelperWindows sends the helper as a tar stream to tar.exe (part of
