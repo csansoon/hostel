@@ -162,17 +162,35 @@ func (h *helper) cleanup(args []string, stdin io.Reader) (protocol.CleanupRespon
 	return resp, nil
 }
 
+var errInterruptedScan = errors.New("process scan interrupted")
+
+// Restart the whole scan so a retry never combines PIDs from different attempts.
+func (h *helper) cleanupProcesses(room, leaseID string, includeGroups bool) ([]int, []supervisorInfo, error) {
+	for attempt := 1; ; attempt++ {
+		var groups []supervisorInfo
+		if includeGroups {
+			des, _ := os.ReadDir(h.jobsDir(room))
+			for _, de := range des {
+				if sup, err := h.readSupervisor(filepath.Join(h.jobsDir(room), de.Name())); err == nil && alive(sup.PGID, sup.CommandStart) {
+					groups = append(groups, sup)
+				}
+			}
+		}
+		pids, err := h.leaseProcesses(room, leaseID)
+		if !errors.Is(err, errInterruptedScan) {
+			return pids, groups, err
+		}
+		if attempt == 3 {
+			return nil, nil, fmt.Errorf("after %d attempts: %w", attempt, err)
+		}
+		time.Sleep(time.Duration(attempt) * time.Second)
+	}
+}
+
 // stopLeaseProcesses stops the job process groups and all processes of the
 // lease (leaseProcesses): SIGTERM, wait, then SIGKILL.
 func (h *helper) stopLeaseProcesses(room, leaseID string) error {
-	var groups []supervisorInfo
-	des, _ := os.ReadDir(h.jobsDir(room))
-	for _, de := range des {
-		if sup, err := h.readSupervisor(filepath.Join(h.jobsDir(room), de.Name())); err == nil && alive(sup.PGID, sup.CommandStart) {
-			groups = append(groups, sup)
-		}
-	}
-	pids, err := h.leaseProcesses(room, leaseID)
+	pids, groups, err := h.cleanupProcesses(room, leaseID, true)
 	if err != nil {
 		return err
 	}
@@ -195,7 +213,7 @@ func (h *helper) stopLeaseProcesses(room, leaseID string) error {
 	for _, g := range groups {
 		stopGroup(g.PGID, g.Group, true)
 	}
-	left, err := h.leaseProcesses(room, leaseID)
+	left, _, err := h.cleanupProcesses(room, leaseID, false)
 	if err != nil {
 		return err
 	}
@@ -282,7 +300,7 @@ func (h *helper) checkClean(room, leaseID string, ports []int) error {
 	var left []int
 	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(200 * time.Millisecond) {
 		var err error
-		if left, err = h.leaseProcesses(room, leaseID); err != nil {
+		if left, _, err = h.cleanupProcesses(room, leaseID, false); err != nil {
 			return err
 		}
 		if len(left) == 0 || time.Now().After(deadline) {

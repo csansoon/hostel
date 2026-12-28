@@ -222,3 +222,15 @@ func TestPollNetworkError(t *testing.T) {
 		t.Fatalf("lease %s: %s", id, l.State)
 	}
 }
+
+func TestCleanupUnreadableSessions(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t, nil)
+	f.acquire()
+	f.c.sh("cd /home/hostel/hostel/rooms/a && rm -f sessions && mkdir sessions")
+	f.e.mustHostel("release")
+	f.e.waitFor("failed process scan", time.Minute, func() bool {
+		m := f.s.machine("home/box")
+		return m.State == protocol.MachineBroken && m.Rooms[0].State == protocol.RoomBroken && strings.Contains(m.Reason, "stop processes: read lease sessions")
+	})
+}

@@ -2,6 +2,7 @@ package helper
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -73,6 +74,11 @@ func (h *helper) leaseSessions(room string) (map[int]bool, error) {
 			}
 		}
 		f.Close()
+		if err := sc.Err(); err != nil {
+			return nil, fmt.Errorf("read lease sessions: %w", err)
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return nil, fmt.Errorf("open lease sessions: %w", err)
 	}
 	des, _ := os.ReadDir(h.jobsDir(room))
 	for _, de := range des {

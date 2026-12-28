@@ -15,7 +15,16 @@ func psOutput(args ...string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	out, err := exec.CommandContext(ctx, "ps", args...).Output()
-	return string(out), err
+	if err == nil {
+		return string(out), nil
+	}
+	if ctx.Err() == context.DeadlineExceeded {
+		return "", fmt.Errorf("%w: ps timed out after 30s: %w", errInterruptedScan, ctx.Err())
+	}
+	if exit, ok := err.(*exec.ExitError); ok && exit.ProcessState.ExitCode() == -1 {
+		return "", fmt.Errorf("%w: ps: %w", errInterruptedScan, err)
+	}
+	return "", fmt.Errorf("ps: %w", err)
 }
 
 // processStart returns the start time of a process, to detect reused PIDs.
