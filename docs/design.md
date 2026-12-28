@@ -851,7 +851,12 @@ path as a key (for example Xcode DerivedData) are therefore reused.
    names in configuration and script files are `macos`, `linux`, and `windows`;
    `darwin` maps to `macos`.
 2. The server compares SHA-256 hashes (from the helper `info` command) and uploads
-   what differs. The hash of a file is the SHA-256 of its bytes. The hash of a
+   what differs. If the Windows helper upload or its verification fails, the
+   server can query Defender history as the machine user for up to 10 seconds.
+   Only a successful quarantine of the staging or installed helper during the
+   recent upload interval adds a warning. The probe returns no event details.
+   If history is unavailable, keep the upload error.
+   The hash of a file is the SHA-256 of its bytes. The hash of a
    tool directory is the SHA-256 of a text with one line `<path> <mode>
    <sha256>\n` for each included file, sorted by path. Included files are
    `tool.toml` and the scripts for the machine's OS. Upload candidates: the helper, mise,
@@ -946,7 +951,7 @@ tools/
   apple-signing/
     tool.toml   GUIDE.md   start.macos.sh   stop.macos.sh
   windows-desktop/
-    tool.toml   GUIDE.md   start.windows.ps1   screenshot.windows.ps1
+    tool.toml   GUIDE.md   check.windows.ps1   start.windows.ps1   screenshot.windows.ps1   stop.windows.ps1
 ```
 
 `tool.toml`:
@@ -1420,6 +1425,10 @@ simulator. The screen tool `macos-desktop` gives it. Rules:
   `windows-desktop` only for a machine whose desktop user is the machine user
   (automatic sign-in) and that has the "Hostel desktop" task (`machine-setup.md`,
   section 4.4).
+- **Readiness.** The tool check and lease start both wait up to 30 seconds for
+  the current desktop helper to listen on loopback. They require its executable
+  in an active desktop session. This cannot detect a locked screen. Only
+  lease start records packages and processes for cleanup.
 - **The desktop program.** SSH sessions (Windows session 0) cannot show
   windows, take screenshots, or use UI Automation. The task of the machine user
   starts `hostel helper desktop serve` at its sign-in, in its desktop session.

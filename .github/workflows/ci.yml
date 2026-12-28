@@ -38,3 +38,15 @@ jobs:
           key: mise-linux-${{ hashFiles('build/mise-checksums.txt') }}
       - name: E2E tests
         run: make test-e2e
+
+  windows-diagnostics:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Check Defender reports and desktop readiness
+        shell: powershell
+        run: ./test/e2e/windows-diagnostics.ps1
