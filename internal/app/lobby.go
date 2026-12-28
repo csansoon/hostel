@@ -144,6 +144,12 @@ func (p *lobby) body(m *model) string {
 	w := contentWidth(m)
 	p.order(m)
 	var b strings.Builder
+	if alerts := m.st.MachineAlerts(); len(alerts) > 0 {
+		r := alerts[0]
+		b.WriteString("\n" + heading(fmt.Sprintf("Action required · %d broken", len(alerts)), w) + "\n")
+		b.WriteString(line(errStyle.Render(clean(r.Name + " · " + r.Reason))))
+		b.WriteString(note("Open Rooms to review machine events before repair."))
+	}
 	q := waitingLine(m.st)
 	title := "Waiting line"
 	if len(q) > 0 {

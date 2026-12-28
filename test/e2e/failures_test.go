@@ -234,3 +234,40 @@ func TestCleanupUnreadableSessions(t *testing.T) {
 		return m.State == protocol.MachineBroken && m.Rooms[0].State == protocol.RoomBroken && strings.Contains(m.Reason, "stop processes: read lease sessions")
 	})
 }
+
+func TestCheckRecovery(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t, nil)
+	f.marker("retry-check", true)
+	f.s = f.s.restart()
+	f.s.waitMachine("home/box", protocol.MachineRunning, machineReady)
+	if got := f.c.sh("wc -l < " + cacheDir + "/check-attempts"); got != "3" {
+		t.Fatalf("attempts: %s", got)
+	}
+	if got := f.c.sh("grep -c '^install' " + cacheDir + "/fake-screen.log"); got != "1" {
+		t.Fatalf("install count: %s", got)
+	}
+	f.marker("still-failing", true)
+	f.s = f.s.restart()
+	f.s.waitMachine("home/box", protocol.MachineBroken, machineReady)
+	if got := f.c.sh("wc -l < " + cacheDir + "/check-attempts"); got != "6" {
+		t.Fatalf("total attempts: %s", got)
+	}
+	if r := f.admin("status"); !strings.Contains(r.stdout, "Action required: home/box") || !strings.Contains(r.stdout, "after 3 attempts") {
+		t.Fatalf("admin status: %s", r)
+	}
+	if r := f.e.mustHostel("status"); strings.Contains(r.stdout, "Action required") {
+		t.Fatalf("member status: %s", r)
+	}
+	a := f.e.startApp(f.e.home, append(f.e.environ(), "HOSTEL_TOKEN="+f.e.admin)...)
+	a.waitFor(30*time.Second, "▌ .+Front desk")
+	a.in("2")
+	a.waitFor(10*time.Second, "ACTION REQUIRED", "home/box", "after 3 attempts")
+	a.quit()
+	f.marker("retry-check", false)
+	f.admin("admin", "machine", "repair", f.machineID())
+	f.s.waitMachine("home/box", protocol.MachineRunning, machineReady)
+	if r := f.admin("status"); strings.Contains(r.stdout, "Action required") {
+		t.Fatalf("stale alert: %s", r)
+	}
+}

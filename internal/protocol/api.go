@@ -208,6 +208,20 @@ type InventoryTool struct {
 	Screen  bool     `json:"screen,omitempty"`
 }
 
+// MachineAlerts lists failures that need an administrator. Offline machines
+// have their own presence checks and reconnect automatically.
+func (s Status) MachineAlerts() []MachineStatus {
+	var alerts []MachineStatus
+	if s.Role == RoleAdmin {
+		for _, r := range s.Machines {
+			if r.State == MachineBroken && r.Reason != "unreachable" {
+				alerts = append(alerts, r)
+			}
+		}
+	}
+	return alerts
+}
+
 type MachineStatus struct {
 	ID       int64        `json:"id"`
 	Name     string       `json:"name"`
