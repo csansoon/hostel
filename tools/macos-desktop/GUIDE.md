@@ -13,7 +13,7 @@ CONFIGURATION_BUILD_DIR="$HOSTEL_WORK_DIR/products" to xcodebuild and open
 "$HOSTEL_WORK_DIR/products/MyApp.app". After agent-device open, check the
 running executable before testing. Replace MyApp with the executable name:
 
-  hostel run -- 'ps -ax -o command= | grep "[/]MyApp.app/Contents/MacOS/MyApp"'
+  hostel run -- 'ps -ax -o comm= | grep "[/]MyApp.app/Contents/MacOS/MyApp"'
 
 Stop if the path does not match the build you opened.
 

@@ -75,7 +75,7 @@ set -o pipefail
 		if (/\.app$/ && !seen[$0]++) print
 	}' | while IFS= read -r app; do
 	case "$app" in
-	"$room"/* | "$cache"/*/Build/Products/*) ;;
+	"$room"/* | "$cache"/Build/Products/* | "$cache"/*/Build/Products/*) ;;
 	*) continue ;;
 	esac
 	[ -f "$app/Contents/Info.plist" ] || continue

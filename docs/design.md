@@ -1418,7 +1418,7 @@ simulator. The screen tool `macos-desktop` gives it. Rules:
   its own agents at any time). It deletes their saved window state, ends the
   `agent-device` runner, and deletes the new entries of `~/Applications`.
   It reads LaunchServices paths with `lsregister -dump` and unregisters existing
-  app bundles in the room and under `<cache>/*/Build/Products/` with `-u`.
+  app bundles in the room and in `Build/Products` at or below the cache root with `-u`.
   This includes closed apps and products from earlier leases. It skips links
   and keeps cached files. Jobs
   and apps from before the lease stay. Tested on a real Mac (2026-11-12): a
