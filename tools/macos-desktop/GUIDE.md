@@ -8,6 +8,15 @@ whole machine. Build the app, start it with "open", then control it:
   hostel run -- 'agent-device snapshot -i --platform macos'
   hostel run -- 'agent-device click "id=save" --platform macos'
 
+Keep the final app in the room. If DerivedData is in the shared cache, add
+CONFIGURATION_BUILD_DIR="$HOSTEL_WORK_DIR/products" to xcodebuild and open
+"$HOSTEL_WORK_DIR/products/MyApp.app". After agent-device open, check the
+running executable before testing. Replace MyApp with the executable name:
+
+  hostel run -- 'ps -ax -o command= | grep "[/]MyApp.app/Contents/MacOS/MyApp"'
+
+Stop if the path does not match the build you opened.
+
 The first agent-device command of a lease takes about 30 s. If a command says
 that the runner is still finishing an earlier command, wait a few seconds and
 run it again. "hostel screenshot" shows the whole desktop.
@@ -33,7 +42,9 @@ stderr:
 
 At the release, Hostel ends the apps and the launchd agents that the lease
 started, and removes the apps and launch agents that it added to
-~/Applications and ~/Library/LaunchAgents. Other files in the home directory
+~/Applications and ~/Library/LaunchAgents. Hostel also unregisters room apps
+and cached Xcode products under Build/Products from LaunchServices. It keeps
+the cached files. Other files in the home directory
 stay for the next lease, also of another user: app settings, keychain items,
 "Always allow" answers, and browser profiles. Do not sign in to real accounts.
 Start Chrome with a profile in the room, so that cleanup deletes it:
