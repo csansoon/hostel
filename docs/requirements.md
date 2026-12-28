@@ -104,6 +104,7 @@ All other terms are plain technical words.
 | 2026-12-28 | During cleanup, retry an interrupted macOS process scan twice with increasing delays. Keep the room unavailable. Report a timeout separately from a signal. R24 still applies if cleanup fails. |
 | 2026-12-28 | Check the Windows desktop before use. Report Defender quarantine of the helper when the machine can confirm it. Keep Defender enabled. |
 | 2026-12-28 | Retry temporary provisioning failures with increasing delays. Notify administrators only in the Hostel app and CLI when a broken machine needs action. Do not repeat cloud starts or bypass failed cleanup. |
+| 2026-12-28 | On macOS desktop release, unregister room apps and cached Xcode build products from LaunchServices. Keep the cached files. |
 
 ## 4. Functional requirements
 

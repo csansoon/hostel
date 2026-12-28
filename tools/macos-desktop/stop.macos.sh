@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 # Ends the apps and launchd jobs that the lease started, deletes their saved
 # windows, the agent-device runner, and the apps and launch agents that the
 # lease added to ~/Applications and ~/Library/LaunchAgents. Apps that a guest
@@ -62,3 +62,24 @@ if [ -d "$HOME/Applications" ] && [ -f "$HOSTEL_ROOM_DIR/desktop-applications" ]
 		grep -qxF "$app" "$HOSTEL_ROOM_DIR/desktop-applications" || rm -rf "${HOME:?}/Applications/$app"
 	done
 fi
+
+# A closed app can still win a bundle-ID lookup on the next lease.
+lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+room=$(cd -P "${HOSTEL_ROOM_DIR:?}" && pwd -P)
+cache=$(cd -P "${HOSTEL_CACHE_DIR:?}" && pwd -P)
+set -o pipefail
+"$lsregister" -dump | awk '
+	/^path:[[:space:]]/ {
+		sub(/^path:[[:space:]]+/, "")
+		sub(/ \(0x[[:xdigit:]]+\)$/, "")
+		if (/\.app$/ && !seen[$0]++) print
+	}' | while IFS= read -r app; do
+	case "$app" in
+	"$room"/* | "$cache"/Build/Products/* | "$cache"/*/Build/Products/*) ;;
+	*) continue ;;
+	esac
+	[ -f "$app/Contents/Info.plist" ] || continue
+	# Do not follow links out of the room or into unrelated cache entries.
+	[ "$(cd -P "$app" && pwd -P)" = "$app" ] || continue
+	"$lsregister" -u "$app"
+done

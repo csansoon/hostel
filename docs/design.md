@@ -1416,7 +1416,11 @@ simulator. The screen tool `macos-desktop` gives it. Rules:
   background app (UI element or background only) that is not `com.apple.*` and
   not under `/System`, `/usr`, `/Library/Apple`, `/bin`, or `/sbin` (macOS starts
   its own agents at any time). It deletes their saved window state, ends the
-  `agent-device` runner, and deletes the new entries of `~/Applications`. Jobs
+  `agent-device` runner, and deletes the new entries of `~/Applications`.
+  It reads LaunchServices paths with `lsregister -dump` and unregisters existing
+  app bundles in the room and in `Build/Products` at or below the cache root with `-u`.
+  This includes closed apps and products from earlier leases. It skips links
+  and keeps cached files. Jobs
   and apps from before the lease stay. Tested on a real Mac (2026-11-12): a
   test launch agent, a background app, and a new foreground app ended; the
   agents from before stayed. A lease without `macos-desktop` does not get this

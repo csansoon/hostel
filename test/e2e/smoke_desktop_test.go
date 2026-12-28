@@ -134,6 +134,23 @@ max_lifetime = "3h"
 	// What a lease can leave on the desktop.
 	// (osascript to TextEdit waits at an Automation permission prompt.)
 	e.mustHostel("run", "--", "mkdir -p ~/Applications && cp -R HostelSmoke.app ~/Applications/")
+	// A cached product can still resolve by bundle ID after the app exits.
+	const cachedApps = `set -e
+lsr=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+product="$HOSTEL_CACHE_DIR/smoke-dd/Build/Products/Debug-maccatalyst/Old Smoke.app"
+direct="$HOSTEL_CACHE_DIR/Build/Products/Debug/Direct Smoke.app"
+keep="$HOSTEL_CACHE_DIR/smoke-keep.app"
+`
+	e.mustHostel("run", "--", cachedApps+`
+mkdir -p "$(dirname "$product")" "$(dirname "$direct")"
+for app in "$product" "$direct" "$keep"; do
+    cp -R HostelSmoke.app "$app"
+    "$lsr" -f "$app"
+done
+"$lsr" -dump > registrations
+grep '^path:' registrations | grep -Fq "$product"
+grep '^path:' registrations | grep -Fq "$direct"
+grep '^path:' registrations | grep -Fq "$keep"`)
 	agent("open", "TextEdit")
 	// Once, without the retry: TextEdit corrects the text, so the read-back
 	// check of agent-device can fail although the text is there.
@@ -143,6 +160,15 @@ max_lifetime = "3h"
 	if got := acquire(); got != machine {
 		t.Fatalf("second lease on machine %s, want the warm machine %s", got, machine)
 	}
+	e.mustHostel("run", "--", cachedApps+`
+test -d "$product"
+test -d "$direct"
+"$lsr" -dump > registrations
+grep '^path:' registrations | grep -Fq "$keep"
+if grep '^path:' registrations | grep -Fq "$product"; then exit 1; fi
+if grep '^path:' registrations | grep -Fq "$direct"; then exit 1; fi
+"$lsr" -u "$keep"
+rm -rf "$product" "$direct" "$keep"`)
 	r := e.mustHostel("run", "--", `pgrep -x HostelSmoke || echo no-app; pgrep -x TextEdit || echo no-textedit; ls ~/Applications/HostelSmoke.app 2>/dev/null || echo no-copy`)
 	if strings.Fields(r.stdout)[0] != "no-app" || !strings.Contains(r.stdout, "no-textedit") || !strings.Contains(r.stdout, "no-copy") {
 		t.Fatalf("the desktop after the first lease:\n%s", r.stdout)
