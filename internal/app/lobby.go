@@ -148,7 +148,7 @@ func (p *lobby) body(m *model) string {
 		r := alerts[0]
 		b.WriteString("\n" + heading(fmt.Sprintf("Action required · %d broken", len(alerts)), w) + "\n")
 		b.WriteString(line(errStyle.Render(clean(r.Name + " · " + r.Reason))))
-		b.WriteString(note("Open Rooms to review machine events before repair."))
+		b.WriteString(note("Events: hostel status " + clean(r.Name) + " · Repair: Rooms"))
 	}
 	q := waitingLine(m.st)
 	title := "Waiting line"

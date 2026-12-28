@@ -94,6 +94,9 @@ func TestStaticOffline(t *testing.T) {
 		machine := f.s.machine("home/box")
 		return machine.State == protocol.MachineBroken && machine.Reason == "unreachable"
 	})
+	if r := f.admin("status"); strings.Contains(r.stdout, "Action required") {
+		t.Fatalf("offline machine needs no repair: %s", r)
+	}
 	if l := f.s.status().Leases; len(l) != 1 || l[0].State != protocol.LeaseQueued {
 		t.Fatalf("lease after the host went offline: %+v", l)
 	}
@@ -280,12 +283,36 @@ func TestCheckRecovery(t *testing.T) {
 	a := f.e.startApp(f.e.home, append(f.e.environ(), "HOSTEL_TOKEN="+f.e.admin)...)
 	a.waitFor(30*time.Second, "▌ .+Front desk", "1 broken")
 	a.in("2")
-	a.waitFor(10*time.Second, "ACTION REQUIRED", "home/box", "after 3 attempts")
+	a.waitFor(10*time.Second, "ACTION REQUIRED", "hostel status home/box", "after 3 attempts")
 	a.quit()
 	f.marker("retry-check", false)
 	f.admin("admin", "machine", "repair", f.machineID())
 	f.s.waitMachine("home/box", protocol.MachineRunning, machineReady)
 	if r := f.admin("status"); strings.Contains(r.stdout, "Action required") {
 		t.Fatalf("stale alert: %s", r)
+	}
+}
+
+func TestCheckRetryTimeout(t *testing.T) {
+	t.Parallel()
+	tool, err := os.ReadFile("../tools/fake-screen/tool.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := newFixture(t, &fixtureOpts{tools: map[string]map[string]string{"fake-screen": {
+		"tool.toml": string(tool) + "\nscript_timeouts = { check = \"8s\" }\n",
+		"check.linux.sh": `#!/bin/sh
+if [ -e "$HOSTEL_CACHE_DIR/hang-check" ]; then
+  if mkdir "$HOSTEL_CACHE_DIR/first-attempt" 2>/dev/null; then exit 75; fi
+  exec sleep 60
+fi
+echo "$HOSTEL_TOOL_ALL_OPTIONS"
+`,
+	}}})
+	f.marker("hang-check", true)
+	f.s = f.s.restart()
+	m := f.s.waitMachine("home/box", protocol.MachineBroken, time.Minute)
+	if !strings.Contains(m.Reason, "timed out") || !strings.Contains(m.Reason, "2 attempts") {
+		t.Fatalf("unexpected check failure: %s", m.Reason)
 	}
 }
