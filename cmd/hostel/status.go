@@ -105,6 +105,9 @@ func printStatus(w io.Writer, st protocol.Status, now time.Time) {
 		fmt.Fprintf(w, "Warning: %s\n\n", st.Warning)
 	}
 
+	for _, r := range st.MachineAlerts() {
+		fmt.Fprintf(w, "Action required: %s (%s) — review events with hostel status %s before repair.\n", r.Name, r.Reason, r.Name)
+	}
 	tw := newTable(w)
 	fmt.Fprintln(tw, "MACHINE\tTOOLS\tSTATE\tUSER\tTASK\tTIME\tLEASE")
 	withMachines := map[string]bool{}

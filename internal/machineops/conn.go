@@ -95,6 +95,9 @@ func (c *Conn) Run(ctx context.Context, cmd string, stdin io.Reader, stdout io.W
 	var stderr limitedBuffer
 	sess.Stdin, sess.Stdout, sess.Stderr = stdin, stdout, &stderr
 	if err := sess.Start(cmd); err != nil {
+		if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+			return 0, "", fmt.Errorf("%w: start command: %w", ErrUnreachable, err)
+		}
 		return 0, "", fmt.Errorf("start command: %w", err)
 	}
 	done := make(chan error, 1)

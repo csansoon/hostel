@@ -375,6 +375,12 @@ Rules:
   the lease data in `cleanup_data`), and every room update for a lease is limited to
   the lease's current machine, so a later step of the lease never changes the old room.
 
+The app header shows administrators the number of machines that need action.
+The Lobby and `hostel status` show a warning for broken
+machines that need action. The warning follows the current state. A machine
+that is only unreachable has automatic presence checks. If Azure deallocates
+it and it still needs repair, the warning applies.
+
 An append-only `events` table records each change. `hostel status` and debug
 output read from it.
 
@@ -501,8 +507,9 @@ estimate, with "waiting behind N leases"; `hostel tools` adds "(new machine)".
 |---|---|
 | Provider "limit reached" | Template full (section 5). The lease returns to `queued`. Not an attempt. |
 | Other provider error at create or resume | Retry with backoff. **3 attempts in total**, then the lease fails with the provider message. |
+| A server tool check returns 75 (temporary failure) | Repeat only the check after 1 second and then 2 seconds within the original timeout. Log each retry. Keep the same machine and SSH connection. A restart can repeat the idempotent provisioning step. A timeout or another exit code ends the check. The iOS simulator check returns 75 if it cannot list devices. A missing golden simulator still fails immediately. Helper cleanup checks retain their existing failure rules. |
 | Machine provisioning fails (probe, upload, mise tools) | The machine becomes `broken`. The lease returns to `queued`. This is an attempt. |
-| SSH connection to a machine fails (dial or handshake), in any step | Not a script failure. A static machine becomes `broken` with reason "unreachable"; its room becomes `dirty` if the lease had called `begin` (section 4, room states); the machine recovers by itself when a later probe succeeds (each reconcile) and its dirty rooms are cleaned; the lease returns to `queued` (not an attempt). An on-demand machine is destroyed; the lease returns to `queued`, and this **is** an attempt, so a template with a bad SSH setup cannot create machines without limit. A lease that was `ready` fails with "machine unreachable". |
+| SSH connection to a machine fails (dial, handshake or EOF while starting a command), in any step | Not a script failure. A static machine becomes `broken` with reason "unreachable"; its room becomes `dirty` if the lease had called `begin` (section 4, room states); the machine recovers by itself when a later probe succeeds (each reconcile) and its dirty rooms are cleaned; the lease returns to `queued` (not an attempt). An on-demand machine is destroyed; the lease returns to `queued`, and this **is** an attempt, so a template with a bad SSH setup cannot create machines without limit. A lease that was `ready` fails with "machine unreachable". |
 | A tool's `install` script fails, or its first `check` fails | The tool is `failed` in the machine's inventory; the machine becomes `broken`. The lease returns to `queued`. This is an attempt. |
 | A screen tool's `start` script fails | Run the `stop` scripts of the screen tools that already started and of the tool that failed, in reverse order, and cleanup for the room. The machine becomes `broken`. The lease returns to `queued`. This is an attempt. |
 | A lease reaches 3 attempts | The lease fails with the last error message. |

@@ -458,9 +458,49 @@ func (s *Server) runCheck(ctx context.Context, machine *machineops.Machine, mach
 		Env: envNames(t), CheckedAt: time.Now()}
 	if t.Script(osName, config.StepCheck) != "" {
 		timeout := t.ScriptTimeout(config.StepCheck)
-		resp, err := machine.RunScript(ctx, t.Name, config.StepCheck, "", protocol.RunScriptRequest{TimeoutSeconds: int(timeout / time.Second)})
-		if err != nil {
-			return err
+		checkCtx, cancel := context.WithTimeout(ctx, timeout)
+		defer cancel()
+		deadline, _ := checkCtx.Deadline()
+		var resp protocol.RunScriptResponse
+		var err error
+		attempt := 1
+		for {
+			resp, err = machine.RunScript(checkCtx, t.Name, config.StepCheck, "", protocol.RunScriptRequest{TimeoutSeconds: int(timeout / time.Second)})
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			if checkCtx.Err() == context.DeadlineExceeded {
+				resp.TimedOut = true
+				resp.ExitCode = -1
+				break
+			}
+			if err != nil {
+				return err
+			}
+			// Only a check can request a retry (EX_TEMPFAIL). Never repeat install or a provider call.
+			if resp.TimedOut || resp.ExitCode != 75 || attempt == 3 {
+				break
+			}
+			delay := time.Duration(attempt) * time.Second
+			if time.Until(deadline) < delay+time.Second {
+				break
+			}
+			if err := s.store.AddEvent(ctx, time.Now(), "", machineID, "script", fmt.Sprintf("%s check attempt %d returned 75; retry in %s", t.Name, attempt, delay)); err != nil {
+				return fmt.Errorf("record check retry: %w", err)
+			}
+			select {
+			case <-checkCtx.Done():
+				if ctx.Err() != nil {
+					return ctx.Err()
+				}
+				resp.TimedOut = true
+			case <-time.After(delay):
+			}
+			timeout = time.Until(deadline)
+			if timeout < time.Second {
+				break
+			}
+			attempt++
 		}
 		if resp.TimedOut || resp.ExitCode != 0 {
 			s.store.AddEvent(ctx, time.Now(), "", machineID, "script",
@@ -468,6 +508,15 @@ func (s *Server) runCheck(ctx context.Context, machine *machineops.Machine, mach
 			row.State = store.ToolFailed
 			if err := s.store.SetMachineTool(ctx, row); err != nil {
 				return err
+			}
+			if resp.TimedOut {
+				if attempt == 1 {
+					return fmt.Errorf("tool %s: check script timed out after %s", t.Name, timeout)
+				}
+				return fmt.Errorf("tool %s: check script timed out after %s (%d attempts)", t.Name, t.ScriptTimeout(config.StepCheck), attempt)
+			}
+			if attempt > 1 {
+				return fmt.Errorf("tool %s: check script failed after %d attempts (exit code %d)", t.Name, attempt, resp.ExitCode)
 			}
 			return fmt.Errorf("tool %s: check script failed (exit code %d)", t.Name, resp.ExitCode)
 		}

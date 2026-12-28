@@ -4,6 +4,7 @@ package e2e
 
 import (
 	"fmt"
+	"os"
 	"os/exec"
 	"strings"
 	"testing"
@@ -93,6 +94,9 @@ func TestStaticOffline(t *testing.T) {
 		machine := f.s.machine("home/box")
 		return machine.State == protocol.MachineBroken && machine.Reason == "unreachable"
 	})
+	if r := f.admin("status"); strings.Contains(r.stdout, "Action required") {
+		t.Fatalf("offline machine needs no repair: %s", r)
+	}
 	if l := f.s.status().Leases; len(l) != 1 || l[0].State != protocol.LeaseQueued {
 		t.Fatalf("lease after the host went offline: %+v", l)
 	}
@@ -233,4 +237,82 @@ func TestCleanupUnreadableSessions(t *testing.T) {
 		m := f.s.machine("home/box")
 		return m.State == protocol.MachineBroken && m.Rooms[0].State == protocol.RoomBroken && strings.Contains(m.Reason, "stop processes: read lease sessions")
 	})
+}
+
+func TestCheckRecovery(t *testing.T) {
+	t.Parallel()
+	// Run the shipped simulator check in Docker. Only xcrun is simulated.
+	check, err := os.ReadFile("../../tools/ios-simulator/check.macos.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	xcrun := `xcrun() {
+		if [ -f "$HOSTEL_CACHE_DIR/retry-check" ]; then
+			echo attempt >> "$HOSTEL_CACHE_DIR/check-attempts"
+			if [ -f "$HOSTEL_CACHE_DIR/still-failing" ] || [ "$(wc -l < "$HOSTEL_CACHE_DIR/check-attempts")" -lt 3 ]; then
+				return 1
+			fi
+		fi
+		for option in $(echo "$HOSTEL_TOOL_ALL_OPTIONS" | tr ',' ' '); do
+			echo "hostel-golden-$option-27.2 (device)"
+		done
+	}
+`
+	f := newFixture(t, &fixtureOpts{tools: map[string]map[string]string{"fake-screen": {"check.linux.sh": xcrun + string(check)}}})
+	f.marker("retry-check", true)
+	f.s = f.s.restart()
+	f.s.waitMachine("home/box", protocol.MachineRunning, machineReady)
+	if got := f.c.sh("wc -l < " + cacheDir + "/check-attempts"); got != "3" {
+		t.Fatalf("attempts: %s", got)
+	}
+	if got := f.c.sh("grep -c '^install' " + cacheDir + "/fake-screen.log"); got != "1" {
+		t.Fatalf("install count: %s", got)
+	}
+	f.marker("still-failing", true)
+	f.s = f.s.restart()
+	f.s.waitMachine("home/box", protocol.MachineBroken, machineReady)
+	if got := f.c.sh("wc -l < " + cacheDir + "/check-attempts"); got != "6" {
+		t.Fatalf("total attempts: %s", got)
+	}
+	if r := f.admin("status"); !strings.Contains(r.stdout, "Action required: home/box") || !strings.Contains(r.stdout, "after 3 attempts") {
+		t.Fatalf("admin status: %s", r)
+	}
+	if r := f.e.mustHostel("status"); strings.Contains(r.stdout, "Action required") {
+		t.Fatalf("member status: %s", r)
+	}
+	a := f.e.startApp(f.e.home, append(f.e.environ(), "HOSTEL_TOKEN="+f.e.admin)...)
+	a.waitFor(30*time.Second, "▌ .+Front desk", "1 broken")
+	a.in("2")
+	a.waitFor(10*time.Second, "ACTION REQUIRED", "hostel status home/box", "after 3 attempts")
+	a.quit()
+	f.marker("retry-check", false)
+	f.admin("admin", "machine", "repair", f.machineID())
+	f.s.waitMachine("home/box", protocol.MachineRunning, machineReady)
+	if r := f.admin("status"); strings.Contains(r.stdout, "Action required") {
+		t.Fatalf("stale alert: %s", r)
+	}
+}
+
+func TestCheckRetryTimeout(t *testing.T) {
+	t.Parallel()
+	tool, err := os.ReadFile("../tools/fake-screen/tool.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := newFixture(t, &fixtureOpts{tools: map[string]map[string]string{"fake-screen": {
+		"tool.toml": string(tool) + "\nscript_timeouts = { check = \"8s\" }\n",
+		"check.linux.sh": `#!/bin/sh
+if [ -e "$HOSTEL_CACHE_DIR/hang-check" ]; then
+  if mkdir "$HOSTEL_CACHE_DIR/first-attempt" 2>/dev/null; then exit 75; fi
+  exec sleep 60
+fi
+echo "$HOSTEL_TOOL_ALL_OPTIONS"
+`,
+	}}})
+	f.marker("hang-check", true)
+	f.s = f.s.restart()
+	m := f.s.waitMachine("home/box", protocol.MachineBroken, time.Minute)
+	if !strings.Contains(m.Reason, "timed out") || !strings.Contains(m.Reason, "2 attempts") {
+		t.Fatalf("unexpected check failure: %s", m.Reason)
+	}
 }
