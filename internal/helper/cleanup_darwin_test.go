@@ -15,6 +15,8 @@ func TestCleanupScan(t *testing.T) {
 	}{
 		{"recover", "kill -KILL $$", "", 3},
 		{"killed", "kill -KILL $$", "signal: killed", 3},
+		{"timeout", `if [ "$(wc -l < "$CALLS")" -lt 3 ]; then kill -KILL $$; fi
+exec sleep 60`, "after 3 attempts: process scan interrupted: ps timed out after 30s", 3},
 		{"exit", "exit 1", "exit status 1", 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -32,7 +34,7 @@ if [ "$CASE" = recover ] && [ "$(wc -l < "$CALLS")" -ge 3 ]; then exec /bin/ps "
 				t.Fatal(err)
 			}
 			h := helper{root: dir}
-			_, err := h.cleanupProcesses("a", filepath.Base(dir))
+			_, _, err := h.cleanupProcesses("a", filepath.Base(dir), true)
 			if (err == nil) != (tc.want == "") || err != nil && !strings.Contains(err.Error(), tc.want) {
 				t.Fatalf("stop: %v, want %q", err, tc.want)
 			}
