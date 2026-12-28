@@ -51,5 +51,5 @@ jobs:
         run: go test -tags e2e -count=1 -timeout 3m ./test/windows
       - name: Check Defender reports and desktop readiness
         if: always()
-        shell: powershell
+        shell: pwsh
         run: ./test/e2e/windows-diagnostics.ps1
