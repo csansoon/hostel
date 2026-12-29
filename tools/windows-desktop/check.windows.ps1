@@ -10,6 +10,7 @@ $exe = Join-Path $root 'bin\hostel.exe'
 # within 10 s. So the file must be newer than the helper, and its address must
 # accept a connection.
 function Get-DesktopProgram {
+	$script:listenerReachable = $false
 	try {
 		$f = Get-Item $file -ErrorAction Stop
 		if ($f.LastWriteTimeUtc -lt (Get-Item $exe).LastWriteTimeUtc) { return }
@@ -20,6 +21,7 @@ function Get-DesktopProgram {
 		try {
 			if (-not $c.ConnectAsync('127.0.0.1', $port).Wait(1000)) { return }
 		} finally { $c.Dispose() }
+		$script:listenerReachable = $true
 		# A disconnected session can still have its own copy of the program.
 		# The non-interactive machine account cannot open a CIM session.
 		$rows = & "$env:SystemRoot\System32\netstat.exe" -ano -p TCP
@@ -81,14 +83,14 @@ public static int ConnectState(int session) {
 	return state;
 }
 '@
-function Get-DesktopFailure($state, $running, $hasFile) {
+function Get-DesktopFailure($state, $running, $reachable) {
 	if ($state -eq 'disconnected') {
 		return "desktop session disconnected: reconnect the machine user to the console"
 	}
 	if (!$running -and $state -eq 'absent') {
 		return "no desktop sign-in for the machine user: check automatic sign-in and the Hostel desktop task"
 	}
-	if ($running -or $hasFile) {
+	if ($running -or $reachable) {
 		return "cannot verify the desktop listener: check desktop.json, netstat.exe and the Hostel desktop task"
 	}
 	if ($state -eq 'active') {
@@ -102,7 +104,7 @@ if (!$program) {
 	$running = @(Get-Process -Name hostel -ErrorAction SilentlyContinue | Where-Object {
 		try { $_.SessionId -gt 0 -and $_.Path -eq $exe } catch { $false }
 	})
-	[Console]::Error.WriteLine((Get-DesktopFailure $state $running.Count (Test-Path -LiteralPath $file)))
+	[Console]::Error.WriteLine((Get-DesktopFailure $state $running.Count $script:listenerReachable))
 	exit 1
 }
 $session = $program.SessionId

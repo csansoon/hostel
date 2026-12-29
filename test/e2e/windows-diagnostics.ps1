@@ -69,7 +69,8 @@ foreach ($case in @(
 	@('absent', 0, $true, 'no desktop sign-in'),
 	@('disconnected', 1, $true, 'desktop session disconnected'),
 	@('active', 0, $false, 'desktop process missing'),
-	@('active', 1, $true, 'cannot verify the desktop listener'),
+	@('active', 1, $false, 'cannot verify the desktop listener'),
+	@('active', 0, $true, 'cannot verify the desktop listener'),
 	@('unknown', 0, $false, 'cannot verify desktop sign-in')
 )) {
 	$message = Get-DesktopFailure $case[0] $case[1] $case[2]
@@ -106,8 +107,13 @@ try {
 			}
 		} finally {
 			$listener.Stop()
-			Remove-Item $addressFile -ErrorAction SilentlyContinue
 		}
+		# Leave desktop.json after the listener stops, as after a crash.
+		$stale = Invoke-DesktopStep check
+		if ($stale.exit_code -ne 1 -or $stale.output_tail -notmatch 'desktop process missing') {
+			throw "Stale desktop address hid a missing process: $($stale.output_tail)"
+		}
+		Remove-Item $addressFile
 		$desktop = Start-Process $exe -ArgumentList 'helper desktop serve' -PassThru
 		try {
 			$ready = Invoke-DesktopStep check
