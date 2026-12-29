@@ -9,8 +9,8 @@ The code stays on the local computer. Hostel sends it to the machine, runs
 commands there, and deletes the changes at the end of the lease. The computer
 must be connected (`hostel-install`).
 
-**`hostel agent-guide` is the source of truth.** Run it at the start of a task
-and follow it. It also has the guide of each tool of your server. This skill
+**`hostel agent-guide` is the source of truth.** Run it before your first use
+of Hostel, and again when your saved notes do not answer a question. It also has the guide of each tool of your server. This skill
 summarizes it.
 
 ## The rule
@@ -256,15 +256,17 @@ If a command prints `run "hostel update"`, tell the user. Do not update
   leases for a tool. Agents use this.
 - People run `hostel` alone for the Hostel app (Front desk, Lobby, Rooms).
 
-## Instructions for the agent's file
+## Remember Hostel for later sessions
 
-Put this paragraph into the repository's `AGENTS.md` or `CLAUDE.md`:
+When the user tells you to use Hostel from now on, run `hostel agent-guide`, then
+save what you need in your own persistent memory or instructions, so that you do
+not read the whole guide in each session. For example:
 
 ```markdown
 ## Remote machines (Hostel)
 
 For builds, tests, or UI QA on another machine (Android, iOS, macOS, Windows,
-Linux), use Hostel. First run `hostel agent-guide` and follow it. Ask only for
+Linux), use Hostel. `hostel agent-guide` has the details. Ask only for
 the tools that you need, for example `hostel acquire android-sdk jdk --task
 "<what you do>"`; ask for a screen tool (`android-emulator`, `ios-simulator`)
 only when you must see the app. If acquire exits with 75, run the same command
