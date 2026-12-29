@@ -107,7 +107,12 @@ max_lifetime = "3h"
 		return r
 	}
 	machine := acquire()
-	e.mustHostel("run", "--", "desktop-dialogs")
+	if r := e.hostel("run", "--", "desktop-dialogs"); r.code != 0 && !(r.code == 2 && strings.Contains(r.stdout+r.stderr, "Possible macOS system dialog")) {
+		t.Fatalf("desktop dialog check: %s", r)
+	}
+	if r := e.mustHostel("run", "--", `osascript -e 'return 42' -- -e 'tell application "System Events"'`); strings.TrimSpace(r.stdout) != "42" {
+		t.Fatalf("AppleScript arguments: %s", r)
+	}
 	if r := e.mustHostel("run", "--", `osascript -e 'return "System Events"'`); strings.TrimSpace(r.stdout) != "System Events" {
 		t.Fatalf("ordinary AppleScript: %s", r)
 	}

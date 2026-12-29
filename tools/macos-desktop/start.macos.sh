@@ -31,26 +31,31 @@ mkdir -p "$bin"
 cat > "$bin/osascript" <<'SCRIPT'
 #!/bin/bash
 set -eu
-shopt -s nocasematch
+
 quote="[\"']"
 target="(^|[^[:alnum:]_])(application|app)[[:space:]]*(id[[:space:]]*|\\([[:space:]]*)?$quote(System Events|com\\.apple\\.systemevents)$quote"
-next=false
+next=option
 for arg do
-	if "$next"; then
-		code=$arg
-		next=false
-	elif [[ $arg == -e ]]; then
-		next=true
-		continue
-	elif [[ $arg == -e?* ]]; then
-		code=${arg#-e}
-	else
-		continue
-	fi
+	case "$next" in
+	skip) next=option; continue ;;
+	code) code=$arg; next=option ;;
+	option)
+		case "$arg" in
+		-e) next=code; continue ;;
+		-e?*) code=${arg#-e} ;;
+		-l|-s) next=skip; continue ;;
+		--|-) break ;;
+		-*) continue ;;
+		*) break ;;
+		esac
+		;;
+	esac
+	shopt -s nocasematch
 	if [[ $code =~ $target ]]; then
 		echo 'Hostel: System Events can open a macOS permission dialog. Use agent-device --platform macos for app controls or hostel screenshot for the desktop.' >&2
 		exit 1
 	fi
+	shopt -u nocasematch
 done
 exec /usr/bin/osascript "$@"
 SCRIPT
