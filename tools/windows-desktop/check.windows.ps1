@@ -11,10 +11,13 @@ $exe = Join-Path $root 'bin\hostel.exe'
 # accept a connection.
 function Get-DesktopProgram {
 	$script:listenerReachable = $false
+	$script:desktopPID = 0
 	try {
 		$f = Get-Item $file -ErrorAction Stop
 		if ($f.LastWriteTimeUtc -lt (Get-Item $exe).LastWriteTimeUtc) { return }
-		$addr = (Get-Content $file -Raw | ConvertFrom-Json).addr
+		$record = Get-Content $file -Raw | ConvertFrom-Json
+		$script:desktopPID = [int]$record.pid
+		$addr = $record.addr
 		if ($addr -notmatch '^127\.0\.0\.1:[0-9]+$') { return }
 		$port = [int]($addr.Split(':')[1])
 		$c = New-Object Net.Sockets.TcpClient
@@ -101,10 +104,16 @@ function Get-DesktopFailure($state, $running, $reachable) {
 
 if (!$program) {
 	$state = [Hostel.Wts]::UserState([Environment]::UserDomainName, [Environment]::UserName)
-	$running = @(Get-Process -Name hostel -ErrorAction SilentlyContinue | Where-Object {
-		try { $_.SessionId -gt 0 -and $_.Path -eq $exe } catch { $false }
-	})
-	[Console]::Error.WriteLine((Get-DesktopFailure $state $running.Count $script:listenerReachable))
+	# The helper running this check can also be an interactive hostel.exe.
+	$running = $false
+	if ($script:desktopPID -gt 0) {
+		try {
+			$server = Get-Process -Id $script:desktopPID -ErrorAction Stop
+			$running = $server.SessionId -gt 0 -and $server.Path -eq $exe -and
+				$server.StartTime.ToUniversalTime() -le (Get-Item $file).LastWriteTimeUtc
+		} catch { $running = $false }
+	}
+	[Console]::Error.WriteLine((Get-DesktopFailure $state $running $script:listenerReachable))
 	exit 1
 }
 $session = $program.SessionId

@@ -1447,12 +1447,13 @@ simulator. The screen tool `macos-desktop` gives it. Rules:
   (Until M10h, the desktop user was another user, and its task started the
   program with `Start-Process -Credential`; packaged apps cannot start that way.)
   It listens on `127.0.0.1` with a random port; `hostel/desktop.json`
-  (only the machine user can read it) has the address and a random token. It ends
+  (only the machine user can read it) has the address, the desktop PID, and a random token. It ends
   when the helper file changes, and the task starts the new helper.
   The check uses `netstat.exe -ano -p TCP` to match the exact loopback listener
   to one PID and the installed helper path. It checks the session with Windows
   Terminal Services (WTS). The machine user can lack access to CIM over SSH.
-  When the listener check fails, WTS session enumeration distinguishes a missing
+  On failure, the recorded PID distinguishes the desktop from other helper
+  processes. WTS session enumeration distinguishes a missing
   sign-in from a disconnected session. A failed query gives an unknown state.
 - **`desktop [--detach] <command>`** (`hostel/bin/desktop`, `hostel helper
   desktop run`) sends a command with the lease environment and the current directory.

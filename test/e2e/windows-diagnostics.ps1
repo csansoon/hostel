@@ -100,7 +100,7 @@ try {
 		$addressFile = Join-Path $root 'desktop.json'
 		try {
 			$listener.Start()
-			@{ addr = $listener.LocalEndpoint.ToString() } | ConvertTo-Json | Set-Content $addressFile
+			@{ addr = $listener.LocalEndpoint.ToString(); pid = $PID } | ConvertTo-Json | Set-Content $addressFile
 			$wrong = Invoke-DesktopStep check
 			if ($wrong.exit_code -ne 1 -or $wrong.output_tail -notmatch 'cannot verify the desktop listener') {
 				throw "Wrong listener diagnosis: $($wrong.output_tail)"
@@ -117,6 +117,9 @@ try {
 		$desktop = Start-Process $exe -ArgumentList 'helper desktop serve' -PassThru
 		try {
 			$ready = Invoke-DesktopStep check
+			if ((Get-Content $addressFile -Raw | ConvertFrom-Json).pid -ne $desktop.Id) {
+				throw 'Desktop did not publish its own process ID'
+			}
 			if ($ready.exit_code -ne 0 -or $ready.last_line) { throw "Unexpected desktop check result: $($ready.output_tail)" }
 		} finally {
 			if (!$desktop.HasExited) { $desktop.Kill(); $desktop.WaitForExit(5000) | Out-Null }
