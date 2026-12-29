@@ -346,6 +346,15 @@ use `hostel status <provider>/<machine>` to see the events. Check the console
 session with `query user` and the task with `Get-ScheduledTask 'Hostel desktop'`.
 An active session can still have a locked screen.
 
+- **No desktop sign-in**. Check automatic sign-in for the machine user.
+- **Disconnected**. Reconnect that user to the console.
+- **Desktop process missing**. Start the Hostel desktop task in that session.
+- **Cannot verify the desktop listener**. Check that the loopback port in
+  `desktop.json` belongs to the installed helper. Use `netstat -ano -p TCP`
+  and `Get-Process -Id <PID>`. Do not share the token in the file.
+- **Cannot verify desktop sign-in**. Run `query user` as an administrator.
+  Hostel could not determine the sign-in state.
+
 If the helper disappears during upload, open **Windows Security → Virus &
 threat protection → Protection history**. The machine user might not have
 permission to read Defender history. Ask an administrator to check the exact
