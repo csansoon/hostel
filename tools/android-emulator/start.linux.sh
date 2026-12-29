@@ -18,6 +18,10 @@ base="${HOSTEL_ANDROID_PORT:-5554}"
 # A repeated start starts again from a clean emulator.
 sh "$(dirname "$0")/stop.linux.sh"
 
+# Read-only AVDs can leave large qcow2 overlays after a forced stop.
+tmp="${HOSTEL_ROOM_DIR:?}/android-tmp"
+(umask 077; mkdir -p "$tmp")
+
 serials=""
 i=0
 for d in $(echo "$HOSTEL_TOOL_OPTIONS" | tr ',' ' '); do
@@ -27,7 +31,7 @@ for d in $(echo "$HOSTEL_TOOL_OPTIONS" | tr ',' ' '); do
 		exit 1
 	fi
 	port=$((base + 2 * i))
-	"$ANDROID_HOME/emulator/emulator" -avd "$name" -port "$port" -read-only -snapshot clean -no-snapshot-save \
+	ANDROID_TMP="$tmp" TMPDIR="$tmp" "$ANDROID_HOME/emulator/emulator" -avd "$name" -port "$port" -read-only -snapshot clean -no-snapshot-save \
 		-no-window -no-audio -no-boot-anim -gpu swiftshader_indirect >"emulator-$d.log" 2>&1 &
 	serials="$serials${serials:+,}emulator-$port"
 	i=$((i + 1))

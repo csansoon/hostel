@@ -731,3 +731,45 @@ func TestToolChangeDuringCleanup(t *testing.T) {
 		return strings.Contains(f.c.sh("cat "+cacheDir+"/fake-extra.log"), "install extra v2")
 	})
 }
+
+// Run the shipped start and stop scripts with stand-ins for the Android SDK
+// executables. Docker has no KVM. Leave the overlay behind as after a crash.
+func TestAndroidEmulatorDisks(t *testing.T) {
+	t.Parallel()
+	files := map[string]string{
+		"tool.toml":      "description = \"Android disk test\"\nscreen = true\noptions = [\"pixel-9\"]\n",
+		"check.linux.sh": "#!/bin/sh\necho pixel-9\n",
+		"install.linux.sh": `#!/bin/sh
+set -eu
+sdk="$HOSTEL_CACHE_DIR/android-sdk"
+mkdir -p "$sdk/emulator" "$sdk/platform-tools" "$HOME/.android/avd/hostel-golden-pixel-9-36-google_apis.avd/snapshots/clean"
+cat > "$sdk/emulator/emulator" <<'SCRIPT'
+#!/bin/sh
+set -eu
+touch "${ANDROID_TMP:-/tmp}/emulator-test.qcow2"
+touch "${TMPDIR:-/tmp}/emulator-tmp.qcow2"
+touch "$HOSTEL_ROOM_DIR/started"
+SCRIPT
+cat > "$sdk/platform-tools/adb" <<'SCRIPT'
+#!/bin/sh
+test -f "$HOSTEL_ROOM_DIR/started" && echo 1
+SCRIPT
+chmod +x "$sdk/emulator/emulator" "$sdk/platform-tools/adb"
+`,
+	}
+	for _, step := range []string{"start", "stop"} {
+		name := step + ".linux.sh"
+		data, err := os.ReadFile(filepath.Join("..", "..", "tools", "android-emulator", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		files[name] = string(data)
+	}
+	f := newFixture(t, &fixtureOpts{templateTools: []string{"android-test"}, tools: map[string]map[string]string{"android-test": files}})
+	f.acquire("android-test:pixel-9")
+	const disk = "/home/hostel/hostel/rooms/a/android-tmp"
+	f.c.sh("test -f " + disk + "/emulator-test.qcow2 && test -f " + disk + "/emulator-tmp.qcow2 && touch /tmp/emulator-other.qcow2")
+	f.e.mustHostel("release")
+	f.waitRoomFree()
+	f.c.sh("test ! -e " + disk + " && test -f /tmp/emulator-other.qcow2 && test -d ~/.android/avd/hostel-golden-pixel-9-36-google_apis.avd/snapshots/clean")
+}

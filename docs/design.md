@@ -1074,7 +1074,10 @@ guide shows only the guides of the tools that the server has.
   `HOSTEL_ANDROID_PORT` (room or machine `env`, default 5554) + 2 × option index; a
   machine with several rooms sets it for each room. It writes `ANDROID_SERIAL`
   (the first option) and `ANDROID_SERIALS` (all, comma-separated). `stop` stops
-  the emulators on the room's ports. The machine `env` value `HOSTEL_ANDROID_TAG`
+  the emulators on the room's ports. Only the emulator receives `ANDROID_TMP`
+  and `TMPDIR` set to `<room>/android-tmp`. Room cleanup removes temporary
+  disk overlays even after a forced stop. Shared AVDs stay outside the room.
+  The machine `env` value `HOSTEL_ANDROID_TAG`
   (default `google_apis`) selects the system image. Linux machines need `/dev/kvm`.
 - **`xcode`** (software; macOS). `check` prints the Xcode version (`xcodebuild
   -version`). It installs nothing: Xcode comes with the machine image.
