@@ -1110,8 +1110,8 @@ guide shows only the guides of the tools that the server has.
   and the key; Hostel never registers devices (owner decision, 2026-11-26).
 - **`windows-desktop`** (screen; Windows; `whole_machine = true`): section 9,
   "The Windows desktop". Its `start` fails when the desktop program does not
-  run (no `hostel/desktop.json`). It has no `stop`: the desktop program ends
-  the lease's commands at cleanup.
+  run or the listener does not belong to the active session. Its `stop` removes
+  the processes and packages that the lease added.
 
 ## 9. Configuration files
 
@@ -1447,8 +1447,14 @@ simulator. The screen tool `macos-desktop` gives it. Rules:
   (Until M10h, the desktop user was another user, and its task started the
   program with `Start-Process -Credential`; packaged apps cannot start that way.)
   It listens on `127.0.0.1` with a random port; `hostel/desktop.json`
-  (only the machine user can read it) has the address and a random token. It ends
+  (only the machine user can read it) has the address, the desktop PID, and a random token. It ends
   when the helper file changes, and the task starts the new helper.
+  The check uses `netstat.exe -ano -p TCP` to match the exact loopback listener
+  to one PID and the installed helper path. It checks the session with Windows
+  Terminal Services (WTS). The machine user can lack access to CIM over SSH.
+  On failure, the recorded PID distinguishes the desktop from other helper
+  processes. WTS session enumeration distinguishes a missing
+  sign-in from a disconnected session. A failed query gives an unknown state.
 - **`desktop [--detach] <command>`** (`hostel/bin/desktop`, `hostel helper
   desktop run`) sends a command with the lease environment and the current directory.
   The program accepts only the lease of the room (the caller's `HOSTEL_LEASE`

@@ -45,6 +45,7 @@ const (
 )
 
 type desktopAddr struct {
+	PID   int    `json:"pid"`
 	Addr  string `json:"addr"`
 	Token string `json:"token"`
 }
@@ -118,7 +119,7 @@ func (h *helper) desktopServe() error {
 		return err
 	}
 	token := hex.EncodeToString(b)
-	data, _ := json.Marshal(desktopAddr{Addr: ln.Addr().String(), Token: token})
+	data, _ := json.Marshal(desktopAddr{PID: os.Getpid(), Addr: ln.Addr().String(), Token: token})
 	if err := writeFileAtomic(h.desktopFile(), data, 0o600); err != nil {
 		return fmt.Errorf("write %s: %w", h.desktopFile(), err)
 	}

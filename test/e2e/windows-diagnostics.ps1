@@ -59,6 +59,24 @@ function Invoke-DesktopStep([string]$step) {
 	}
 }
 
+# A CI machine cannot sign out or disconnect its own session. Exercise the
+# decision table without running the script's desktop probe.
+$check = Join-Path $repo 'tools/windows-desktop/check.windows.ps1'
+$tree = [System.Management.Automation.Language.Parser]::ParseFile($check, [ref]$null, [ref]$null)
+$function = $tree.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Get-DesktopFailure' }, $false)
+. ([scriptblock]::Create($function.Extent.Text))
+foreach ($case in @(
+	@('absent', 0, $true, 'no desktop sign-in'),
+	@('disconnected', 1, $true, 'desktop session disconnected'),
+	@('active', 0, $false, 'desktop process missing'),
+	@('active', 1, $false, 'cannot verify the desktop listener'),
+	@('active', 0, $true, 'cannot verify the desktop listener'),
+	@('unknown', 0, $false, 'cannot verify desktop sign-in')
+)) {
+	$message = Get-DesktopFailure $case[0] $case[1] $case[2]
+	if (!$message.StartsWith($case[3])) { throw "Wrong desktop diagnosis: $message" }
+}
+
 if ($env:OS -ne 'Windows_NT') { return }
 $root = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
 $bin = Join-Path $root 'bin'
@@ -77,9 +95,31 @@ try {
 	if ((Get-Process -Id $PID).SessionId -eq 0) {
 		Write-Warning 'No interactive session on this runner. Use TestSmokeWindowsDesktop for the active desktop case.'
 	} else {
+		# A reachable socket owned by PowerShell must not pass as the desktop.
+		$listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
+		$addressFile = Join-Path $root 'desktop.json'
+		try {
+			$listener.Start()
+			@{ addr = $listener.LocalEndpoint.ToString(); pid = $PID } | ConvertTo-Json | Set-Content $addressFile
+			$wrong = Invoke-DesktopStep check
+			if ($wrong.exit_code -ne 1 -or $wrong.output_tail -notmatch 'cannot verify the desktop listener') {
+				throw "Wrong listener diagnosis: $($wrong.output_tail)"
+			}
+		} finally {
+			$listener.Stop()
+		}
+		# Leave desktop.json after the listener stops, as after a crash.
+		$stale = Invoke-DesktopStep check
+		if ($stale.exit_code -ne 1 -or $stale.output_tail -notmatch 'desktop process missing') {
+			throw "Stale desktop address hid a missing process: $($stale.output_tail)"
+		}
+		Remove-Item $addressFile
 		$desktop = Start-Process $exe -ArgumentList 'helper desktop serve' -PassThru
 		try {
 			$ready = Invoke-DesktopStep check
+			if ((Get-Content $addressFile -Raw | ConvertFrom-Json).pid -ne $desktop.Id) {
+				throw 'Desktop did not publish its own process ID'
+			}
 			if ($ready.exit_code -ne 0 -or $ready.last_line) { throw "Unexpected desktop check result: $($ready.output_tail)" }
 		} finally {
 			if (!$desktop.HasExited) { $desktop.Kill(); $desktop.WaitForExit(5000) | Out-Null }
