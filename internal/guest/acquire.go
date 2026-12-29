@@ -505,6 +505,9 @@ func printFacts(st *State, rc *config.Repo, w io.Writer) {
 	var started []string
 	for _, s := range st.Started {
 		started = append(started, toolFact(s.Name, s.Options, s.Facts))
+		if s.Name == "macos-desktop" && (slices.Contains(s.Facts, "HOSTEL_POSSIBLE_SYSTEM_DIALOG") || slices.Contains(s.Facts, "HOSTEL_DIALOG_CHECK_UNAVAILABLE")) {
+			fmt.Fprintln(w, "  Check the Mac desktop before sending input. Run hostel screenshot -o desktop.png. If a permission prompt blocks the desktop, stop and notify an administrator.")
+		}
 	}
 	switch {
 	case len(started) > 0:

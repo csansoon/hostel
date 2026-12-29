@@ -219,6 +219,9 @@ func (h *helper) leaseEnv(room string, warn io.Writer) ([]string, error) {
 		}
 		mergeEnv(env, m)
 	}
+	if screens["macos-desktop"] {
+		env["PATH"] = filepath.Join(h.roomDir(room), "desktop-bin") + string(os.PathListSeparator) + env["PATH"]
+	}
 	// 7. The lease variables.
 	env["HOSTEL_LEASE"] = lease.LeaseID
 	env["HOSTEL_TOOLS"] = strings.Join(lease.Tools, ",")
