@@ -1,9 +1,11 @@
 The macOS desktop, for Mac apps (also Mac Catalyst apps). The lease takes the
-whole machine. Build the app, start it with "open", then control it:
+whole machine. Do not use System Events to drive the UI. macOS can ask for
+permission to let sshd-keygen-wrapper control System Events. Use agent-device
+instead. Build the app, open a fresh window, then control it:
 
   hostel acquire xcode macos-desktop --task "QA the Mac app"
   hostel run -- 'xcodebuild -scheme MyApp -derivedDataPath build build'
-  hostel run -- 'open build/Build/Products/Debug/MyApp.app'
+  hostel run -- 'open -F build/Build/Products/Debug/MyApp.app'
   hostel run -- 'agent-device open <bundle id> --platform macos'
   hostel run -- 'agent-device snapshot -i --platform macos'
   hostel run -- 'agent-device click "id=save" --platform macos'
@@ -21,18 +23,23 @@ The first agent-device command of a lease takes about 30 s. If a command says
 that the runner is still finishing an earlier command, wait a few seconds and
 run it again. "hostel screenshot" shows the whole desktop.
 
-System dialogs (permission prompts, alerts of other processes) are not in
-agent-device snapshots. Click them at screen coordinates:
+If input has no effect, stop before retrying. Check for system dialogs:
 
-  hostel screenshot -o screen.png       # pixels; the Mac screen is Retina
-  hostel run -- 'agent-device click <x> <y> --platform macos'
+  hostel run -- desktop-dialogs
+  hostel screenshot -o desktop.png
 
-x and y are points: the pixel position in the screenshot divided by 2 on a
-Retina screen ("system_profiler SPDisplaysDataType" says "Retina"). The click
-needs an agent-device session: run "agent-device open" for your app (or
-com.apple.finder) first. Take a new screenshot to check the result. Do not
-use osascript to control other apps: macOS asks for a permission that nobody
-can answer.
+The first command checks for visible system alert windows. Exit 2 means a
+possible dialog. Exit 1 means the check failed. An app snapshot or a clear
+check can miss a prompt. Inspect the whole desktop before sending more input.
+
+- For a permission or password prompt, do not click Allow or type credentials.
+  Stop the command that triggered it. If the prompt stays, release the lease
+  and report the machine name, time and prompt type to the administrator.
+- For a Reopen prompt, confirm it belongs to your test app. Choose Don't
+  Reopen only for that app. Use open -F with the exact app path to launch
+  without restoring old windows. Verify the result before resuming.
+- Do not send blind clicks or assume a fixed screen scale. Keep screenshots
+  private. They can contain data from outside the app.
 
 Logs: "log show" and "log stream" need an administrator. Start the app's
 executable in a job with OS_ACTIVITY_DT_MODE=YES to get its os_log lines on

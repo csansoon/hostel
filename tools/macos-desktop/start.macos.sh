@@ -24,3 +24,66 @@ fi > "$HOSTEL_ROOM_DIR/desktop-applications"
 if [ -d "$HOME/Library/LaunchAgents" ]; then
 	find "$HOME/Library/LaunchAgents" -mindepth 1 -maxdepth 1 -exec basename {} \;
 fi > "$HOSTEL_ROOM_DIR/desktop-launchagents"
+
+# Keep the guard local to this lease. It is a convenience for agents, not a sandbox.
+bin="$HOSTEL_ROOM_DIR/desktop-bin"
+mkdir -p "$bin"
+cat > "$bin/osascript" <<'SCRIPT'
+#!/bin/bash
+set -eu
+shopt -s nocasematch
+quote="[\"']"
+target="(^|[^[:alnum:]_])(application|app)[[:space:]]*(id[[:space:]]*|\\([[:space:]]*)?$quote(System Events|com\\.apple\\.systemevents)$quote"
+next=false
+for arg do
+	if "$next"; then
+		code=$arg
+		next=false
+	elif [[ $arg == -e ]]; then
+		next=true
+		continue
+	elif [[ $arg == -e?* ]]; then
+		code=${arg#-e}
+	else
+		continue
+	fi
+	if [[ $code =~ $target ]]; then
+		echo 'Hostel: System Events can open a macOS permission dialog. Use agent-device --platform macos for app controls or hostel screenshot for the desktop.' >&2
+		exit 1
+	fi
+done
+exec /usr/bin/osascript "$@"
+SCRIPT
+
+cat > "$bin/desktop-dialogs" <<'SCRIPT'
+#!/bin/sh
+set -eu
+# CoreGraphics lists visible windows without sending Apple events.
+if ! result=$(/usr/bin/osascript -l JavaScript <<'JS'
+ObjC.import('CoreGraphics')
+ObjC.import('AppKit')
+const windows = ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo(17, 0)))
+const hosts = ['com.apple.UserNotificationCenter', 'com.apple.SecurityAgent', 'com.apple.CoreServicesUIAgent']
+windows.some(function(w) {
+    if (!w.kCGWindowAlpha || !w.kCGWindowBounds.Width || !w.kCGWindowBounds.Height) return false
+    const app = $.NSRunningApplication.runningApplicationWithProcessIdentifier(w.kCGWindowOwnerPID)
+    return app && !app.isNil() && hosts.includes(ObjC.unwrap(app.bundleIdentifier))
+})
+JS
+); then
+	echo 'Cannot inspect system windows. Run hostel screenshot -o desktop.png on the guest.' >&2
+	exit 1
+fi
+if [ "$result" = true ]; then
+	echo 'Possible macOS system dialog. Run hostel screenshot -o desktop.png on the guest. Stop input and ask an administrator if a permission prompt blocks the desktop.'
+	exit 2
+fi
+echo 'No known system dialog detected. App dialogs may still be present.'
+SCRIPT
+chmod 700 "$bin/osascript" "$bin/desktop-dialogs"
+"$bin/desktop-dialogs" || {
+	case $? in
+	2) echo 'HOSTEL_POSSIBLE_SYSTEM_DIALOG=1' ;;
+	*) echo 'HOSTEL_DIALOG_CHECK_UNAVAILABLE=1' ;;
+	esac >> "$HOSTEL_ROOM_DIR/tool.env"
+}

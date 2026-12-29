@@ -1404,6 +1404,15 @@ simulator. The screen tool `macos-desktop` gives it. Rules:
   first command of a lease builds and starts the runner (about 30 s). A command
   can fail while the runner still drains an earlier one that hit its 30 s
   watchdog; a retry a few seconds later works.
+- **System dialogs.** At desktop start, Hostel checks visible CoreGraphics
+  windows from known macOS alert hosts. It records a possible dialog or an
+  unavailable check in tool facts. This advisory check does not read dialog
+  text, click buttons, or mark the machine broken. An app can own its own
+  dialog. Run `desktop-dialogs` in the lease to repeat the check.
+  Desktop leases put the room's `desktop-bin` first on PATH. Its `osascript`
+  wrapper rejects common inline System Events targets before macOS can ask
+  for Automation access. It does not inspect files, stdin or absolute-path
+  invocations. This is a guard against accidental prompts, not a sandbox.
 - **Desktop cleanup (M7).** Apps that a guest starts with `open` are children of
   launchd, without `HOSTEL_LEASE` and outside the lease's sessions, so the process
   cleanup (section 17) does not find them. Agents that an app registers

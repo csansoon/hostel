@@ -107,6 +107,20 @@ max_lifetime = "3h"
 		return r
 	}
 	machine := acquire()
+	e.mustHostel("run", "--", "desktop-dialogs")
+	if r := e.mustHostel("run", "--", `osascript -e 'return "System Events"'`); strings.TrimSpace(r.stdout) != "System Events" {
+		t.Fatalf("ordinary AppleScript: %s", r)
+	}
+	// Unreachable commands cannot request permission even if the guard regresses.
+	for _, command := range []string{
+		`osascript -e 'return 0' -e 'tell application "System Events" to get name'`,
+		`osascript -l JavaScript -e "if (false) Application('System Events')"`,
+	} {
+		r := e.hostel("run", "--", command)
+		if r.code != 1 || !strings.Contains(r.stdout+r.stderr, "System Events can open") {
+			t.Fatalf("System Events guard: %s", r)
+		}
+	}
 
 	e.mustHostel("run", "--", smokeMacBuild)
 	e.mustHostel("run", "--", "open ./HostelSmoke.app")
